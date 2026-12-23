@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import type { ArtworkPage } from "@/lib/types";
+import { loadGrid, saveGrid } from "@/lib/client/grid-cache";
 import { ArtImage } from "./art-image";
 
 /** 최신순 3열 격자. 끝에 가까워지면 다음 묶음을 불러온다. query가 바뀌면 key도 바꿔서 쓴다. */
 export function ArtworkGrid({ initial, query }: { initial: ArtworkPage; query: string }) {
-  const [more, setMore] = useState<ArtworkPage | null>(null);
+  const firstId = initial.items[0]?.id;
+  const [more, setMore] = useState<ArtworkPage | null>(() => loadGrid(query, firstId));
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -27,14 +29,16 @@ export function ArtworkGrid({ initial, query }: { initial: ArtworkPage; query: s
       const res = await fetch(`/api/artworks?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const page: ArtworkPage = await res.json();
-      setMore((prev) => ({ items: [...(prev?.items ?? []), ...page.items], nextCursor: page.nextCursor }));
+      const next = { items: [...(more?.items ?? []), ...page.items], nextCursor: page.nextCursor };
+      saveGrid(query, firstId, next);
+      setMore(next);
       setStatus("idle");
     } catch {
       setStatus("error");
     } finally {
       busy.current = false;
     }
-  }, [cursor, query]);
+  }, [cursor, query, more, firstId]);
 
   useEffect(() => {
     const el = sentinel.current;

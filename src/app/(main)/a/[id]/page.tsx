@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, ViewTransition } from "react";
 import { ArtImage } from "@/components/art-image";
+import { BackButton } from "@/components/back-button";
 import { Avatar } from "@/components/avatar";
 import { DeleteArtwork } from "@/components/delete-artwork";
 import { PageTransition } from "@/components/page-transition";
@@ -28,6 +29,7 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
   const tag = "press rounded-full bg-fill px-3.5 py-2 text-sm font-medium";
   return (
     <PageTransition>
+      <BackButton />
       <article className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
         <div className="flex items-start justify-center">
           <div style={{ width: `min(100%, calc(74dvh * ${imgWidth / imgHeight}))` }}>

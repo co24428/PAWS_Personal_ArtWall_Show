@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteArtwork } from "@/app/actions";
+import { clearGrids } from "@/lib/client/grid-cache";
 import { ConfirmDialog } from "./confirm-dialog";
 
 export function DeleteArtwork({ id }: { id: string }) {
@@ -13,7 +14,10 @@ export function DeleteArtwork({ id }: { id: string }) {
   const remove = async () => {
     setBusy(true);
     const result = await deleteArtwork(id).catch(() => ({ error: "삭제하지 못했어요. 다시 시도해 주세요." }));
-    if (!result.error) return router.replace("/me", { transitionTypes: ["pop"] });
+    if (!result.error) {
+      clearGrids();
+      return router.replace("/me", { transitionTypes: ["pop"] });
+    }
     setError(result.error);
     setBusy(false);
   };

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { updateArtwork } from "@/app/actions";
+import { clearGrids } from "@/lib/client/grid-cache";
 import type { Artwork } from "@/lib/types";
 import { ArtImage } from "./art-image";
 import { BorderPicker } from "./border-picker";
@@ -24,7 +25,11 @@ export function ArtworkForm({ artwork }: { artwork: Artwork }) {
     setBusy(true);
     setError(undefined);
     const result = await updateArtwork(artwork.id, { ...info, subject: info.subject, border }).catch(() => ({ error: "저장하지 못했어요. 다시 시도해 주세요." }));
-    if (!result.error) return router.push(`/a/${artwork.id}`, { transitionTypes: ["pop"] });
+    if (!result.error) {
+      clearGrids();
+      // 수정 화면이 기록에 남지 않게 해서 "뒤로"가 원래 목록으로 이어지게 한다
+      return router.back();
+    }
     setError(result.error);
     setBusy(false);
   };

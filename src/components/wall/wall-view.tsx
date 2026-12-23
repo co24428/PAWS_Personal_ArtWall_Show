@@ -11,14 +11,14 @@ export function WallView({ wall, artworks }: { wall: Wall; artworks: ArtworkThum
   const [zoom, setZoom] = useState<"fit" | "large">("fit");
   const byId = new Map(artworks.map((a) => [a.id, a]));
   const pct = (v: number, total: number) => `${(v / total) * 100}%`;
-  const width = zoom === "fit" ? `min(100%, calc(72dvh * ${wall.width / wall.height}))` : wall.width;
+  const width = zoom === "fit" ? `min(100%, calc((100dvh - 15.5rem) * ${wall.width / wall.height}))` : wall.width;
   return (
     <div>
       <div className="mx-auto mb-4 max-w-64">
         <Segmented label="보기 크기" value={zoom} onChange={setZoom} options={[["fit", "화면 맞춤"], ["large", "크게 보기"]]} />
       </div>
       <div
-        className={`overflow-auto overscroll-contain ${zoom === "large" ? "max-h-[78dvh] rounded-xl" : ""}`}
+        className={zoom === "large" ? "max-h-[78dvh] overflow-auto overscroll-contain rounded-xl" : undefined}
         tabIndex={zoom === "large" ? 0 : undefined} role={zoom === "large" ? "region" : undefined} aria-label={zoom === "large" ? "크게 보는 아트월" : undefined}
       >
         <ul data-testid="wall" className="relative mx-auto overflow-hidden rounded-lg shadow-lg" style={{ width, aspectRatio: wall.width / wall.height, background: wall.background }}>

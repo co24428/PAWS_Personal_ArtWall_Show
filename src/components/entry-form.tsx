@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { enter, signup, type EnterState } from "@/app/actions";
+import { clearGrids } from "@/lib/client/grid-cache";
 import { CODE_MAX } from "@/lib/validation";
 import { FormError } from "./form-error";
 
 export function EntryForm() {
   const [attempt, setAttempt] = useState(0);
   const [code, setCode] = useState("");
+  useEffect(clearGrids, []);
   // key가 바뀌면 이전 단계의 상태가 초기화된다
   return (
     <CodeStep

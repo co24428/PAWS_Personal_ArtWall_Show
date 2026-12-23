@@ -245,7 +245,7 @@ export default function WallEditor({ initial, artworks }: { initial: Wall | null
         {notice && <p role="alert" className="absolute inset-x-4 bottom-4 mx-auto w-fit rounded-2xl bg-ink px-4 py-2.5 text-center text-sm text-white shadow-lg">{notice}</p>}
       </div>
 
-      {selection && (
+      {selection && panel === "art" && (
         <div role="toolbar" aria-label="고른 그림" className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-line bg-paper px-3 py-2 sm:justify-center">
           <Tool onClick={() => layer("front")} disabled={index === last}>맨 앞</Tool>
           <Tool onClick={() => layer("forward")} disabled={index === last}>앞으로</Tool>
@@ -263,7 +263,7 @@ export default function WallEditor({ initial, artworks }: { initial: Wall | null
           {panel === "art" ? (
             <Drawer artworks={artworks} hung={hung} onAdd={add} toWall={toWall} onSelectHung={setSelected} />
           ) : (
-            <div className="grid max-h-[38dvh] gap-x-10 gap-y-4 overflow-y-auto pb-1 sm:grid-cols-2">
+            <div className="grid max-h-[34dvh] gap-x-10 gap-y-4 overflow-y-auto pb-1 sm:grid-cols-2">
               <div className="space-y-3">
                 <Segmented
                   label="배치 방식" value={wall.mode} options={[["grid", "격자"], ["free", "자유"]]}
@@ -342,7 +342,12 @@ function SizeInput({ label, value, onCommit }: { label: string; value: number; o
   return (
     <input
       type="number" inputMode="numeric" aria-label={label} className="input min-w-0" min={500} max={10000} defaultValue={value}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        // 막지 않으면 같은 Enter가 새로 뜬 확인창의 버튼까지 누른다
+        e.preventDefault();
+        e.currentTarget.blur();
+      }}
       onBlur={(e) => {
         const next = Number(e.target.value);
         if (next) onCommit(next);
