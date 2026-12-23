@@ -1,0 +1,42 @@
+"use client";
+
+import type { Border } from "@/lib/types";
+import { Switch } from "./switch";
+
+const COLORS = [["#1d2422", "먹색"], ["#8b8f8c", "회색"], ["#6b4a33", "갈색"], ["#ffffff", "흰색"]] as const;
+export const NO_BORDER: Border = { color: "#1d2422", width: 0 };
+const DEFAULT_WIDTH = 0.6;
+
+export function BorderPicker({ value, onChange }: { value: Border; onChange: (border: Border) => void }) {
+  const isCustom = !COLORS.some(([c]) => c === value.color);
+  return (
+    <div className="space-y-3">
+      <Switch label="테두리" hint="흰 종이가 배경에 묻힐 때 켜 보세요" checked={value.width > 0} onChange={(on) => onChange({ ...value, width: on ? DEFAULT_WIDTH : 0 })} />
+      {value.width > 0 && (
+        <>
+          <div role="group" aria-label="테두리 색" className="flex items-center gap-1">
+            {COLORS.map(([color, name]) => (
+              <button key={color} type="button" aria-label={name} aria-pressed={value.color === color} onClick={() => onChange({ ...value, color })} className="press flex size-11 items-center justify-center rounded-full">
+                <Swatch color={color} active={value.color === color} />
+              </button>
+            ))}
+            <label className="press relative flex size-11 items-center justify-center">
+              <input type="color" aria-label="직접 고른 색" value={value.color} onChange={(e) => onChange({ ...value, color: e.target.value })} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+              <Swatch color={isCustom ? value.color : "conic-gradient(#d55,#dd5,#5b5,#5bd,#55d,#d5b,#d55)"} active={isCustom} />
+            </label>
+          </div>
+          <label className="block text-sm font-medium">
+            두께
+            <input type="range" min={0.2} max={6} step={0.2} value={value.width} onChange={(e) => onChange({ ...value, width: Number(e.target.value) })} />
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Swatch({ color, active }: { color: string; active: boolean }) {
+  return (
+    <span className={`size-8 rounded-full border border-black/15 ring-accent ring-offset-2 ring-offset-paper transition-shadow duration-200 ${active ? "ring-2" : "ring-0"}`} style={{ background: color }} />
+  );
+}

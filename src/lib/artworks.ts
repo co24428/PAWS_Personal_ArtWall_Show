@@ -1,0 +1,105 @@
+import "server-only";
+import { isMedium, isSize, isSubject, type Medium, type SizeType, type Subject } from "./catalog";
+import { db } from "./db";
+import { isUuid } from "./parse";
+import type { Artwork, ArtworkPage, ArtworkThumb } from "./types";
+
+const PAGE_SIZE = 24;
+
+export type ArtworkFilter = { subjects: Subject[]; media: Medium[]; sizes: SizeType[] };
+
+/** 주소의 ?subject=a&subject=b 형태를 읽는다. 모르는 값은 무시한다. */
+export function parseFilter(params: URLSearchParams): ArtworkFilter {
+  return {
+    subjects: params.getAll("subject").filter(isSubject),
+    media: params.getAll("medium").filter(isMedium),
+    sizes: params.getAll("size").filter(isSize),
+  };
+}
+
+// 같은 분류 안에서는 "또는", 다른 분류끼리는 "그리고"
+function filterSql({ subjects, media, sizes }: ArtworkFilter) {
+  const sql = db();
+  return sql`
+    ${subjects.length ? sql`and a.subject = any(${subjects})` : sql``}
+    ${media.length ? sql`and a.media && ${media}` : sql``}
+    ${sizes.length ? sql`and a.size_type = any(${sizes})` : sql``}`;
+}
+
+const thumbColumns = () => db()`
+  a.id, a.title, a.is_public as "isPublic", a.img_width as "imgWidth", a.img_height as "imgHeight",
+  json_build_object('color', a.border_color, 'width', a.border_width) as border`;
+
+export async function listArtworks(
+  viewerId: string,
+  { ownerPublicId, filter, cursor }: { ownerPublicId?: string; filter?: ArtworkFilter; cursor?: string | null },
+): Promise<ArtworkPage> {
+  const sql = db();
+  // 커서는 "생성시각(마이크로초)_id". JS Date로 바꾸면 정밀도가 줄어 항목이 빠질 수 있어 문자열로 다룬다.
+  const [micros, lastId] = cursor?.split("_") ?? [];
+  const hasCursor = /^\d{1,17}$/.test(micros ?? "") && isUuid(lastId);
+  const rows = await sql<(ArtworkThumb & { micros: string })[]>`
+    select ${thumbColumns()}, (extract(epoch from a.created_at) * 1000000)::bigint::text as micros
+    from artworks a join users u on u.id = a.user_id
+    where ${ownerPublicId
+      ? sql`u.public_id = ${ownerPublicId} and (a.is_public or a.user_id = ${viewerId})`
+      : sql`a.is_public`}
+      ${filter ? filterSql(filter) : sql``}
+      ${hasCursor
+        ? sql`and (a.created_at, a.id) < (timestamptz 'epoch' + ${micros}::bigint * interval '1 microsecond', ${lastId}::uuid)`
+        : sql``}
+    order by a.created_at desc, a.id desc
+    limit ${PAGE_SIZE + 1}`;
+  const page = rows.slice(0, PAGE_SIZE);
+  const last = page.at(-1);
+  return {
+    items: page.map(({ id, title, isPublic, imgWidth, imgHeight, border }) => ({ id, title, isPublic, imgWidth, imgHeight, border })),
+    nextCursor: rows.length > PAGE_SIZE && last ? `${last.micros}_${last.id}` : null,
+  };
+}
+
+/** 내 그림 전체. 아트월 편집기의 서랍에 쓴다. */
+export async function listAllMine(userId: string): Promise<ArtworkThumb[]> {
+  return db()<ArtworkThumb[]>`
+    select ${thumbColumns()} from artworks a where a.user_id = ${userId}
+    order by a.created_at desc, a.id desc`;
+}
+
+export async function countArtworks(viewerId: string, publicId: string): Promise<number> {
+  const [{ count }] = await db()<{ count: number }[]>`
+    select count(*)::int as count from artworks a join users u on u.id = a.user_id
+    where u.public_id = ${publicId} and (a.is_public or a.user_id = ${viewerId})`;
+  return count;
+}
+
+export async function findArtwork(viewerId: string, id: string): Promise<(Artwork & { isMine: boolean }) | null> {
+  if (!isUuid(id)) return null;
+  const [artwork] = await db()<(Artwork & { isMine: boolean })[]>`
+    select ${thumbColumns()}, a.description, a.subject, a.media, a.size_type as "sizeType",
+      a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
+      json_build_object('publicId', u.public_id, 'nickname', u.nickname) as owner,
+      a.user_id = ${viewerId} as "isMine"
+    from artworks a join users u on u.id = a.user_id
+    where a.id = ${id} and (a.is_public or a.user_id = ${viewerId})`;
+  return artwork ?? null;
+}
+
+export type Uploader = { publicId: string; nickname: string };
+
+/** 조건에 맞는 공개 그림을 최근에 올린 유저. 유저당 한 번만 나온다. */
+export async function recentUploaders(filter: ArtworkFilter): Promise<Uploader[]> {
+  return db()<Uploader[]>`
+    select u.public_id as "publicId", u.nickname
+    from artworks a join users u on u.id = a.user_id
+    where a.is_public ${filterSql(filter)}
+    group by u.id order by max(a.created_at) desc limit 10`;
+}
+
+export async function searchUsers(query: string): Promise<Uploader[]> {
+  const q = query.normalize("NFC").trim().replace(/^@/, "").toLowerCase();
+  if (!q) return [];
+  return db()<Uploader[]>`
+    select public_id as "publicId", nickname from users
+    where starts_with(public_id, ${q}) or strpos(lower(nickname), ${q}) > 0
+    order by public_id = ${q} desc, public_id limit 20`;
+}

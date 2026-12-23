@@ -1,0 +1,175 @@
+"use server";
+
+import { createHmac } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import postgres from "postgres";
+import { db } from "@/lib/db";
+import { requireEnv } from "@/lib/env";
+import { isImageSize, isUuid, parseInfo } from "@/lib/parse";
+import { createSession, destroySession, requireUser } from "@/lib/session";
+import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
+import type { ArtworkInfo } from "@/lib/types";
+import {
+  bioError, codeError, field, nicknameError, parseLink, publicIdError,
+} from "@/lib/validation";
+
+const MAX_ATTEMPTS = 10;
+const WINDOW_MINUTES = 10;
+const TOO_MANY = `시도가 너무 많아요. ${WINDOW_MINUTES}분 뒤에 다시 해 주세요.`;
+
+const keyedHash = (scope: string, value: string) =>
+  createHmac("sha256", requireEnv("CODE_SECRET")).update(`${scope}:${value}`).digest("hex");
+
+/** 시도를 먼저 기록한 뒤 세어, 동시에 보낸 요청도 제한을 넘지 못하게 한다. */
+async function recordAttempt(): Promise<{ id: string } | null> {
+  const sql = db();
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const ipHash = keyedHash("ip", ip);
+  await sql`delete from entry_attempts where created_at < now() - interval '1 day'`;
+  const [attempt] = await sql<{ id: string }[]>`
+    insert into entry_attempts (ip_hash) values (${ipHash}) returning id`;
+  const [{ count }] = await sql<{ count: number }[]>`
+    select count(*)::int as count from entry_attempts
+    where ip_hash = ${ipHash} and created_at > now() - ${WINDOW_MINUTES} * interval '1 minute'`;
+  if (count <= MAX_ATTEMPTS) return attempt;
+  await forgetAttempt(attempt.id);
+  return null;
+}
+
+const forgetAttempt = (id: string) => db()`delete from entry_attempts where id = ${id}`;
+
+export type EnterState = { error?: string; code?: string; isNew?: boolean };
+
+export async function enter(_: EnterState, form: FormData): Promise<EnterState> {
+  const code = field(form, "code");
+  const error = codeError(code);
+  if (error) return { error, code };
+
+  const attempt = await recordAttempt();
+  if (!attempt) return { error: TOO_MANY, code };
+
+  const [user] = await db()<{ id: string }[]>`
+    select id from users where code_hash = ${keyedHash("code", code)}`;
+  if (!user) return { code, isNew: true };
+
+  await forgetAttempt(attempt.id);
+  await createSession(user.id);
+  redirect("/me");
+}
+
+export type SignupState = { error?: string; publicId?: string; nickname?: string };
+
+export async function signup(_: SignupState, form: FormData): Promise<SignupState> {
+  const code = field(form, "code");
+  const publicId = field(form, "publicId").toLowerCase();
+  const nickname = field(form, "nickname");
+  const values = { publicId, nickname };
+  const error = codeError(code) ?? publicIdError(publicId) ?? nicknameError(nickname);
+  if (error) return { ...values, error };
+
+  const attempt = await recordAttempt();
+  if (!attempt) return { ...values, error: TOO_MANY };
+
+  let userId: string;
+  try {
+    const [user] = await db()<{ id: string }[]>`
+      insert into users (code_hash, public_id, nickname)
+      values (${keyedHash("code", code)}, ${publicId}, ${nickname}) returning id`;
+    userId = user.id;
+  } catch (e) {
+    if (e instanceof postgres.PostgresError && e.code === "23505") {
+      return {
+        ...values,
+        error: e.constraint_name === "users_public_id_key"
+          ? "이미 쓰고 있는 ID예요. 다른 ID를 입력해 주세요."
+          : "이 코드로는 새로 시작할 수 없어요. 코드를 다시 입력해 주세요.",
+      };
+    }
+    throw e;
+  }
+  await createSession(userId);
+  redirect("/me");
+}
+
+export type ProfileState = { error?: string; nickname: string; bio: string; link: string };
+
+export async function updateProfile(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const user = await requireUser();
+  const nickname = field(form, "nickname");
+  const bio = field(form, "bio").replace(/\r\n/g, "\n");
+  const values = { nickname, bio, link: field(form, "link") };
+  const parsed = parseLink(values.link);
+  const error = nicknameError(nickname) ?? bioError(bio) ?? ("error" in parsed ? parsed.error : undefined);
+  if (error || "error" in parsed) return { ...values, error };
+
+  await db()`
+    update users set nickname = ${nickname}, bio = ${bio}, link = ${parsed.link}
+    where id = ${user.id}`;
+  redirect("/me");
+}
+
+export async function logout() {
+  await destroySession();
+  redirect("/");
+}
+
+const infoColumns = (info: ArtworkInfo) => ({
+  title: info.title, description: info.description, subject: info.subject, media: info.media,
+  size_type: info.sizeType, width_mm: info.widthMm, height_mm: info.heightMm, is_public: info.isPublic,
+  border_color: info.border.color, border_width: info.border.width,
+});
+
+export type NewArtwork = {
+  id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object;
+};
+
+/** 이미지 3개를 먼저 /api/uploads로 올린 뒤 호출한다. */
+export async function createArtwork(input: NewArtwork): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const parsed = parseInfo(input?.info);
+  if ("error" in parsed) return parsed;
+  const { id, imgWidth, imgHeight, editParams } = input;
+  if (!isUuid(id) || !isImageSize(imgWidth, imgHeight) || JSON.stringify(editParams ?? null).length > 2000) {
+    return { error: "잘못된 요청이에요." };
+  }
+  const uploaded = await Promise.all(IMAGE_KINDS.map((kind) => storage().exists(imagePath(user.id, id, kind))));
+  if (uploaded.includes(false)) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
+
+  const sql = db();
+  // 응답을 못 받아 다시 저장해도 같은 그림이 두 번 생기지 않는다
+  await sql`
+    insert into artworks ${sql({
+      id, user_id: user.id, ...infoColumns(parsed.info), img_width: imgWidth, img_height: imgHeight,
+      edit_params: sql.json(editParams as postgres.JSONValue),
+    })} on conflict (id) do nothing`;
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function updateArtwork(id: string, input: ArtworkInfo): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const parsed = parseInfo(input);
+  if ("error" in parsed) return parsed;
+  if (!isUuid(id)) return { error: "잘못된 요청이에요." };
+  const sql = db();
+  const updated = await sql`
+    update artworks set ${sql(infoColumns(parsed.info))} where id = ${id} and user_id = ${user.id}`;
+  if (!updated.count) return { error: "수정할 그림을 찾을 수 없어요." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function deleteArtwork(id: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (!isUuid(id)) return { error: "잘못된 요청이에요." };
+  const deleted = await db()`delete from artworks where id = ${id} and user_id = ${user.id}`;
+  if (!deleted.count) return { error: "삭제할 그림을 찾을 수 없어요." };
+  // 기록이 지워지면 이미지에는 더 이상 접근할 수 없으므로, 파일 정리에 실패해도 삭제는 성공이다
+  await storage()
+    .remove(IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind)))
+    .catch((e) => console.error("이미지 파일 정리 실패", id, e));
+  revalidatePath("/", "layout");
+  return {};
+}
