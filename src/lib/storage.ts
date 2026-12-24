@@ -15,7 +15,7 @@ interface Storage {
   remove(keys: string[]): Promise<void>;
 }
 
-const BUCKET = "artworks";
+const BUCKET = "paws-artworks";
 
 function supabaseStorage(url: string, secret: string): Storage {
   const base = `${url.replace(/\/$/, "")}/storage/v1/object`;

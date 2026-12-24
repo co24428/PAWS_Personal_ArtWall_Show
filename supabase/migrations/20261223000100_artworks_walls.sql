@@ -1,6 +1,6 @@
-create table artworks (
+create table paws.artworks (
   id            uuid primary key,
-  user_id       uuid not null references users (id) on delete cascade,
+  user_id       uuid not null references paws.users (id) on delete cascade,
   title         text not null default '' check (char_length(title) <= 60),
   description   text not null default '' check (char_length(description) <= 1000),
   subject       text not null,
@@ -16,13 +16,13 @@ create table artworks (
   edit_params   jsonb not null,
   created_at    timestamptz not null default now()
 );
-create index artworks_user_idx on artworks (user_id, created_at desc, id desc);
-create index artworks_public_idx on artworks (created_at desc, id desc) where is_public;
-create index artworks_media_idx on artworks using gin (media);
+create index artworks_user_idx on paws.artworks (user_id, created_at desc, id desc);
+create index artworks_public_idx on paws.artworks (created_at desc, id desc) where is_public;
+create index artworks_media_idx on paws.artworks using gin (media);
 
-create table walls (
+create table paws.walls (
   id           uuid primary key default gen_random_uuid(),
-  user_id      uuid not null references users (id) on delete cascade,
+  user_id      uuid not null references paws.users (id) on delete cascade,
   width        integer not null check (width between 500 and 10000),
   height       integer not null check (height between 500 and 10000),
   background   text not null check (background ~ '^#[0-9a-f]{6}$'),
@@ -32,12 +32,12 @@ create table walls (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
-create index walls_user_idx on walls (user_id, created_at);
+create index walls_user_idx on paws.walls (user_id, created_at);
 
 -- x, y는 그림 중심. 높이는 그림 비율로 정해지므로 저장하지 않는다.
-create table wall_items (
-  wall_id     uuid not null references walls (id) on delete cascade,
-  artwork_id  uuid not null references artworks (id) on delete cascade,
+create table paws.wall_items (
+  wall_id     uuid not null references paws.walls (id) on delete cascade,
+  artwork_id  uuid not null references paws.artworks (id) on delete cascade,
   x           real not null,
   y           real not null,
   width       real not null check (width > 0),
@@ -45,17 +45,20 @@ create table wall_items (
   z_index     integer not null,
   primary key (wall_id, artwork_id)
 );
-create index wall_items_artwork_idx on wall_items (artwork_id);
+create index wall_items_artwork_idx on paws.wall_items (artwork_id);
 
-alter table artworks enable row level security;
-alter table walls enable row level security;
-alter table wall_items enable row level security;
+alter table paws.artworks enable row level security;
+alter table paws.walls enable row level security;
+alter table paws.wall_items enable row level security;
+create policy app_only on paws.artworks to paws_app using (true) with check (true);
+create policy app_only on paws.walls to paws_app using (true) with check (true);
+create policy app_only on paws.wall_items to paws_app using (true) with check (true);
 
 -- Supabase에서만 실행된다. 비공개 버킷이며 이미지는 앱 서버가 권한을 확인한 뒤 내보낸다.
 do $$
 begin
   if to_regclass('storage.buckets') is not null then
-    insert into storage.buckets (id, name, public) values ('artworks', 'artworks', false)
-    on conflict (id) do nothing;
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('paws-artworks', 'paws-artworks', false, 4300000, array['image/jpeg']);
   end if;
 end $$;
