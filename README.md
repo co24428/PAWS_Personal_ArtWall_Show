@@ -4,7 +4,7 @@
 
 ## 배포 (Supabase + Vercel)
 
-1. Supabase 프로젝트를 만들고 SQL Editor에서 `supabase/migrations/`의 파일을 **이름 순서대로** 실행합니다. 테이블과 비공개 이미지 버킷 `artworks`가 만들어집니다.
+1. Supabase 프로젝트를 **Northeast Asia (Seoul)** 리전에 만들고 SQL Editor에서 `supabase/migrations/`의 파일을 **이름 순서대로** 실행합니다. 테이블과 비공개 이미지 버킷 `artworks`가 만들어집니다.
 2. Vercel에서 이 저장소를 가져오고 환경변수 4개를 넣습니다.
 
 | 이름 | 값 |
@@ -13,6 +13,8 @@
 | `CODE_SECRET` | `openssl rand -hex 32` 결과. **바꾸면 기존 코드로 입장할 수 없음** |
 | `SUPABASE_URL` | Supabase 프로젝트 URL |
 | `SUPABASE_SECRET_KEY` | Supabase → Settings → API Keys의 secret key |
+
+서버 함수는 `vercel.json`에서 서울(`icn1`)로 지정했습니다. Supabase를 다른 리전에 만들었다면 가까운 리전으로 바꾸세요.
 
 네 값 모두 서버에서만 쓰입니다. `NEXT_PUBLIC_`을 붙이지 마세요.
 
