@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
+import { MORPH } from "@/lib/transitions";
 import type { ArtworkThumb, Wall } from "@/lib/types";
 import { ArtImage } from "../art-image";
 import { Segmented } from "../segmented";
@@ -34,7 +35,7 @@ export function WallView({ wall, artworks }: { wall: Wall; artworks: ArtworkThum
                 }}
               >
                 <Link href={`/a/${artwork.id}`} className="press-soft block shadow-[0_2px_8px_rgb(0_0_0/0.22)]">
-                  <ViewTransition name={`art-${artwork.id}`} share="morph" default="none">
+                  <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
                     <ArtImage artwork={artwork} kind={zoom === "large" || item.width / wall.width > 0.45 ? "image" : "thumb"} />
                   </ViewTransition>
                 </Link>

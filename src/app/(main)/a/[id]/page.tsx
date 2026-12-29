@@ -10,6 +10,7 @@ import { PageTransition } from "@/components/page-transition";
 import { findArtwork } from "@/lib/artworks";
 import { MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
 import { requireUser } from "@/lib/session";
+import { MORPH, STILL } from "@/lib/transitions";
 
 const load = cache(async (id: string) => findArtwork((await requireUser()).id, id));
 
@@ -33,7 +34,7 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
       <article className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
         <div className="flex items-start justify-center">
           <div style={{ width: `min(100%, calc(74dvh * ${imgWidth / imgHeight}))` }}>
-            <ViewTransition name={`art-${artwork.id}`} share="morph" default="none">
+            <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
               <ArtImage artwork={artwork} kind="image" className="shadow-lg" />
             </ViewTransition>
           </div>
@@ -46,10 +47,10 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
           </Link>
           {artwork.description && <p className="mt-4 whitespace-pre-line">{artwork.description}</p>}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href={`/explore?subject=${artwork.subject}`} className={tag}>{SUBJECTS[artwork.subject]}</Link>
-            {artwork.media.map((m) => <Link key={m} href={`/explore?medium=${m}`} className={tag}>{MEDIA[m]}</Link>)}
+            <Link href={`/explore?subject=${artwork.subject}`} transitionTypes={STILL} className={tag}>{SUBJECTS[artwork.subject]}</Link>
+            {artwork.media.map((m) => <Link key={m} href={`/explore?medium=${m}`} transitionTypes={STILL} className={tag}>{MEDIA[m]}</Link>)}
             {sizeType && (
-              <Link href={`/explore?size=${sizeType}`} className={tag}>
+              <Link href={`/explore?size=${sizeType}`} transitionTypes={STILL} className={tag}>
                 {sizeType === "custom" ? "" : `${SIZES[sizeType].label} `}{w}×{h}mm
               </Link>
             )}

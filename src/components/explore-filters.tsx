@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import type { ArtworkFilter } from "@/lib/artworks";
 import { entries, MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
+import { STILL } from "@/lib/transitions";
 import { Chip } from "./info-fields";
 
 const GROUPS = [
@@ -23,7 +24,7 @@ export function ExploreFilters({ filter }: { filter: ArtworkFilter }) {
     startTransition(() => {
       setSelected(next);
       const query = new URLSearchParams(Object.entries(next).flatMap(([k, values]) => values.map((v) => [k, v])));
-      router.replace(`/explore?${query}`, { scroll: false });
+      router.replace(`/explore?${query}`, { scroll: false, transitionTypes: STILL });
     });
 
   return (

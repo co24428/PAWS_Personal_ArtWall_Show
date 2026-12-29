@@ -3,6 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
+import { STILL } from "@/lib/transitions";
 
 const items: { href: string; label: string; icon: ReactNode }[] = [
   { href: "/me", label: "내 그림", icon: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /> },
@@ -53,7 +54,7 @@ export function Nav() {
         {items.map(({ href, label, icon }, i) => (
           <li key={href} className="flex-1">
             <Link
-              href={href} aria-current={i === index ? "page" : undefined}
+              href={href} transitionTypes={href === "/explore" ? STILL : undefined} aria-current={i === index ? "page" : undefined}
               className="press relative flex h-14 items-center justify-center text-xs md:h-12 md:justify-start md:px-3 md:text-base"
             >
               <TabContent active={i === index} label={label} icon={icon} />

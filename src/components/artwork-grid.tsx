@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
+import { MORPH } from "@/lib/transitions";
 import type { ArtworkPage } from "@/lib/types";
 import { loadGrid, saveGrid } from "@/lib/client/grid-cache";
 import { ArtImage } from "./art-image";
@@ -54,7 +55,7 @@ export function ArtworkGrid({ initial, query }: { initial: ArtworkPage; query: s
         {items.map((artwork) => (
           <li key={artwork.id} className="relative">
             <Link href={`/a/${artwork.id}`} className="press-soft block">
-              <ViewTransition name={`art-${artwork.id}`} share="morph" default="none">
+              <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
                 <ArtImage artwork={artwork} kind="thumb" square className="sm:rounded-md" />
               </ViewTransition>
               {!artwork.isPublic && (
