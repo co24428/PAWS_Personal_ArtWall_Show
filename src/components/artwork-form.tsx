@@ -13,7 +13,7 @@ import { InfoFields, type DraftInfo } from "./info-fields";
 export function ArtworkForm({ artwork }: { artwork: Artwork }) {
   const router = useRouter();
   const [info, setInfo] = useState<DraftInfo>({
-    title: artwork.title, description: artwork.description, subject: artwork.subject, media: artwork.media,
+    title: artwork.title, description: artwork.description, subjects: artwork.subjects, media: artwork.media,
     sizeType: artwork.sizeType, widthMm: artwork.widthMm, heightMm: artwork.heightMm, isPublic: artwork.isPublic,
   });
   const [border, setBorder] = useState(artwork.border);
@@ -21,10 +21,9 @@ export function ArtworkForm({ artwork }: { artwork: Artwork }) {
   const [error, setError] = useState<string>();
 
   const save = async () => {
-    if (!info.subject) return setError("대상을 골라 주세요.");
     setBusy(true);
     setError(undefined);
-    const result = await updateArtwork(artwork.id, { ...info, subject: info.subject, border }).catch(() => ({ error: "저장하지 못했어요. 다시 시도해 주세요." }));
+    const result = await updateArtwork(artwork.id, { ...info, border }).catch(() => ({ error: "저장하지 못했어요. 다시 시도해 주세요." }));
     if (!result.error) {
       clearGrids();
       // 수정 화면이 기록에 남지 않게 해서 "뒤로"가 원래 목록으로 이어지게 한다

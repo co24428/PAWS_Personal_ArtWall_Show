@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { categoryName } from "@/lib/catalog";
+import { categoriesName } from "@/lib/catalog";
 import type { LibraryCard } from "@/lib/types";
 import { ArtImage } from "./art-image";
 import { Notice } from "./notice";
@@ -27,7 +27,7 @@ export function LibraryList({ libraries, canCreate }: { libraries: LibraryCard[]
               <Cover library={library} />
               <span className="mt-2 block truncate font-semibold">{library.title}</span>
               <span className="block text-sm text-muted">
-                {library.category ? categoryName(library.category) : "자유"} · {library.count}장{!library.isPublic && " · 비공개"}
+                {categoriesName(library.categories) || "자유"} · {library.count}장{!library.isPublic && " · 비공개"}
               </span>
             </Link>
           </li>

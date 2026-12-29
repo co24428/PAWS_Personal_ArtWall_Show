@@ -1,27 +1,21 @@
 import "server-only";
-import { isMedium, isSize, isSubject, type Medium, type SizeType, type Subject } from "./catalog";
+import { cleanCategories, type Categories } from "./catalog";
 import { db } from "./db";
 import { isUuid } from "./parse";
 import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork } from "./types";
 
 const PAGE_SIZE = 24;
 
-export type ArtworkFilter = { subjects: Subject[]; media: Medium[]; sizes: SizeType[] };
-
 /** 주소의 ?subject=a&subject=b 형태를 읽는다. 모르는 값은 무시한다. */
-export function parseFilter(params: URLSearchParams): ArtworkFilter {
-  return {
-    subjects: params.getAll("subject").filter(isSubject),
-    media: params.getAll("medium").filter(isMedium),
-    sizes: params.getAll("size").filter(isSize),
-  };
+export function parseFilter(params: URLSearchParams): Categories {
+  return cleanCategories({ subjects: params.getAll("subject"), media: params.getAll("medium"), sizes: params.getAll("size") });
 }
 
 // 같은 분류 안에서는 "또는", 다른 분류끼리는 "그리고"
-function filterSql({ subjects, media, sizes }: ArtworkFilter) {
+function filterSql({ subjects, media, sizes }: Categories) {
   const sql = db();
   return sql`
-    ${subjects.length ? sql`and a.subject = any(${subjects})` : sql``}
+    ${subjects.length ? sql`and a.subjects && ${subjects}` : sql``}
     ${media.length ? sql`and a.media && ${media}` : sql``}
     ${sizes.length ? sql`and a.size_type = any(${sizes})` : sql``}`;
 }
@@ -32,7 +26,7 @@ const thumbColumns = () => db()`
 
 export async function listArtworks(
   viewerId: string,
-  { ownerPublicId, filter, cursor }: { ownerPublicId?: string; filter?: ArtworkFilter; cursor?: string | null },
+  { ownerPublicId, filter, cursor }: { ownerPublicId?: string; filter?: Categories; cursor?: string | null },
 ): Promise<ArtworkPage> {
   const sql = db();
   // 커서는 "생성시각(마이크로초)_id". JS Date로 바꾸면 정밀도가 줄어 항목이 빠질 수 있어 문자열로 다룬다.
@@ -61,7 +55,7 @@ export async function listArtworks(
 /** 내 그림 전체. 아트월 편집기의 서랍과 라이브러리 고르기에 쓴다. */
 export async function listAllMine(userId: string): Promise<MyArtwork[]> {
   return db()<MyArtwork[]>`
-    select ${thumbColumns()}, a.subject, a.media, a.size_type as "sizeType" from artworks a where a.user_id = ${userId}
+    select ${thumbColumns()}, a.subjects, a.media, a.size_type as "sizeType" from artworks a where a.user_id = ${userId}
     order by a.created_at desc, a.id desc`;
 }
 
@@ -75,7 +69,7 @@ export async function countArtworks(viewerId: string, publicId: string): Promise
 export async function findArtwork(viewerId: string, id: string): Promise<(Artwork & { isMine: boolean }) | null> {
   if (!isUuid(id)) return null;
   const [artwork] = await db()<(Artwork & { isMine: boolean })[]>`
-    select ${thumbColumns()}, a.description, a.subject, a.media, a.size_type as "sizeType",
+    select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType",
       a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname) as owner,
       a.user_id = ${viewerId} as "isMine"
@@ -87,7 +81,7 @@ export async function findArtwork(viewerId: string, id: string): Promise<(Artwor
 export type Uploader = { publicId: string; nickname: string };
 
 /** 조건에 맞는 공개 그림을 최근에 올린 유저. 유저당 한 번만 나온다. */
-export async function recentUploaders(filter: ArtworkFilter): Promise<Uploader[]> {
+export async function recentUploaders(filter: Categories): Promise<Uploader[]> {
   return db()<Uploader[]>`
     select u.public_id as "publicId", u.nickname
     from artworks a join users u on u.id = a.user_id

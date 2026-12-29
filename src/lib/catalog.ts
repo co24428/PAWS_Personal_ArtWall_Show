@@ -28,27 +28,31 @@ export const isSize = (v: unknown): v is SizeType => typeof v === "string" && Ob
 export const entries = <K extends string, V>(o: Readonly<Record<K, V>>) => Object.entries(o) as [K, V][];
 
 export const CATEGORY_GROUPS = [
-  { key: "subject", label: "대상", options: entries(SUBJECTS) },
-  { key: "medium", label: "재료", options: entries(MEDIA) },
-  { key: "size", label: "크기", options: entries(SIZES).map(([k, v]) => [k, v.label] as const) },
+  { key: "subjects", param: "subject", label: "대상", options: entries(SUBJECTS) },
+  { key: "media", param: "medium", label: "재료", options: entries(MEDIA) },
+  { key: "sizes", param: "size", label: "크기", options: entries(SIZES).map(([k, v]) => [k, v.label] as const) },
 ] as const;
 
-export type Category =
-  | { group: "subject"; value: Subject }
-  | { group: "medium"; value: Medium }
-  | { group: "size"; value: SizeType };
+/** 카테고리 조건. 같은 분류 안에서는 "또는", 다른 분류끼리는 "그리고". 비어 있는 분류는 따지지 않는다. */
+export type Categories = { subjects: Subject[]; media: Medium[]; sizes: SizeType[] };
+export const NO_CATEGORIES: Categories = { subjects: [], media: [], sizes: [] };
 
-export function parseCategory(group: unknown, value: unknown): Category | null {
-  if (group === "subject" && isSubject(value)) return { group, value };
-  if (group === "medium" && isMedium(value)) return { group, value };
-  if (group === "size" && isSize(value)) return { group, value };
-  return null;
-}
+export const hasCategories = ({ subjects, media, sizes }: Categories) => subjects.length + media.length + sizes.length > 0;
 
-export const categoryName = ({ group, value }: Category) =>
-  group === "subject" ? SUBJECTS[value] : group === "medium" ? MEDIA[value] : SIZES[value].label;
+/** 아는 값만 남기고 중복을 없앤다. */
+export const cleanCategories = (raw: { subjects?: unknown; media?: unknown; sizes?: unknown }): Categories => {
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? [...new Set(v)] : []);
+  return { subjects: list(raw.subjects).filter(isSubject), media: list(raw.media).filter(isMedium), sizes: list(raw.sizes).filter(isSize) };
+};
 
-type Categorized = { subject: Subject; media: Medium[]; sizeType: SizeType | null };
+/** 예: "인물, 풍경 · 펜" */
+export const categoriesName = ({ subjects, media, sizes }: Categories) =>
+  [subjects.map((v) => SUBJECTS[v]), media.map((v) => MEDIA[v]), sizes.map((v) => SIZES[v].label)]
+    .filter((names) => names.length).map((names) => names.join(", ")).join(" · ");
 
-export const isInCategory = (artwork: Categorized, { group, value }: Category) =>
-  group === "subject" ? artwork.subject === value : group === "medium" ? artwork.media.includes(value) : artwork.sizeType === value;
+type Categorized = { subjects: Subject[]; media: Medium[]; sizeType: SizeType | null };
+
+export const matchesCategories = (artwork: Categorized, { subjects, media, sizes }: Categories) =>
+  (!subjects.length || subjects.some((v) => artwork.subjects.includes(v))) &&
+  (!media.length || media.some((v) => artwork.media.includes(v))) &&
+  (!sizes.length || (artwork.sizeType !== null && sizes.includes(artwork.sizeType)));

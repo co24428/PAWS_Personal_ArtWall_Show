@@ -26,7 +26,7 @@ const SLIDERS: [keyof Filters, string, number][] = [
 ];
 
 const emptyInfo: DraftInfo = {
-  title: "", description: "", subject: null, media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true,
+  title: "", description: "", subjects: [], media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true,
 };
 
 /** 재료와 크기는 보통 이어서 같은 것을 쓰므로 직전 값을 채워 둔다. */
@@ -113,8 +113,7 @@ export function UploadFlow() {
 
   const save = async () => {
     if (!source || !edit || busy) return;
-    const { subject } = info;
-    if (!subject) return setError("대상을 골라 주세요.");
+    if (!info.subjects.length) return setError("대상을 하나 이상 골라 주세요.");
     if (!info.media.length) return setError("재료를 하나 이상 골라 주세요.");
     setBusy(true);
     setError(undefined);
@@ -133,7 +132,7 @@ export function UploadFlow() {
         }),
       );
       const result = await createArtwork({
-        id: job.id, info: { ...info, subject, border }, imgWidth: canvas.width, imgHeight: canvas.height,
+        id: job.id, info: { ...info, border }, imgWidth: canvas.width, imgHeight: canvas.height,
         editParams: { corners, ratio, turns, filters },
       });
       if (result.error) throw new Error(result.error);

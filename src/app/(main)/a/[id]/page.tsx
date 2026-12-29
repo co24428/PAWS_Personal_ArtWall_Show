@@ -48,7 +48,7 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
           </Link>
           {artwork.description && <p className="mt-4 whitespace-pre-line">{artwork.description}</p>}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href={`/explore?subject=${artwork.subject}`} transitionTypes={STILL} className={tag}>{SUBJECTS[artwork.subject]}</Link>
+            {artwork.subjects.map((s) => <Link key={s} href={`/explore?subject=${s}`} transitionTypes={STILL} className={tag}>{SUBJECTS[s]}</Link>)}
             {artwork.media.map((m) => <Link key={m} href={`/explore?medium=${m}`} transitionTypes={STILL} className={tag}>{MEDIA[m]}</Link>)}
             {sizeType && (
               <Link href={`/explore?size=${sizeType}`} transitionTypes={STILL} className={tag}>

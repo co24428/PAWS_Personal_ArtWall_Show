@@ -1,4 +1,4 @@
-import { isMedium, isSize, isSubject, parseCategory, SIZES } from "./catalog.ts";
+import { isMedium, isSize, isSubject, NO_CATEGORIES, cleanCategories, SIZES } from "./catalog.ts";
 import type { ArtworkInfo, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
@@ -19,7 +19,7 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
   const description = text(v.description);
   if ([...title].length > 60) return { error: "제목은 60자까지 쓸 수 있어요." };
   if ([...description].length > 1000) return { error: "설명은 1000자까지 쓸 수 있어요." };
-  if (!isSubject(v.subject)) return { error: "대상을 골라 주세요." };
+  if (!Array.isArray(v.subjects) || !v.subjects.length || !v.subjects.every(isSubject)) return { error: "대상을 하나 이상 골라 주세요." };
   if (!Array.isArray(v.media) || !v.media.length || !v.media.every(isMedium)) return { error: "재료를 하나 이상 골라 주세요." };
   if (v.sizeType !== null && !isSize(v.sizeType)) return { error: "크기를 다시 골라 주세요." };
 
@@ -37,7 +37,7 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
   if (typeof color !== "string" || !COLOR.test(color) || !inRange(width, 0, 10)) return { error: "테두리 값을 확인해 주세요." };
   return {
     info: {
-      title, description, subject: v.subject, media: [...new Set(v.media)], sizeType: v.sizeType,
+      title, description, subjects: [...new Set(v.subjects)], media: [...new Set(v.media)], sizeType: v.sizeType,
       widthMm, heightMm, isPublic: v.isPublic !== false, border: { color, width },
     },
   };
@@ -73,9 +73,8 @@ export function parseLibrary(v: unknown): { library: LibraryInput } | { error: s
   const title = text(v.title);
   if (!title) return { error: "이름을 입력해 주세요." };
   if ([...title].length > 40) return { error: "이름은 40자까지 쓸 수 있어요." };
-  const category = isRecord(v.category) ? parseCategory(v.category.group, v.category.value) : null;
-  if (v.category != null && !category) return { error: "카테고리를 다시 골라 주세요." };
+  const categories = isRecord(v.categories) ? cleanCategories(v.categories) : NO_CATEGORIES;
   if (!Array.isArray(v.artworkIds) || v.artworkIds.length > 5000 || !v.artworkIds.every(isUuid)) return { error: "잘못된 요청이에요." };
   if (!v.artworkIds.length) return { error: "그림을 한 장 이상 골라 주세요." };
-  return { library: { title, category, isPublic: v.isPublic !== false, artworkIds: v.artworkIds } };
+  return { library: { title, categories, isPublic: v.isPublic !== false, artworkIds: v.artworkIds } };
 }

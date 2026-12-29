@@ -131,7 +131,7 @@
 내 그림을 골라 담는 묶음. 내 그림과 유저 페이지의 `라이브러리` 탭에서 봅니다.
 
 - 만들 때 종류를 먼저 선택
-  - **카테고리별**: 대상·재료·크기 중 하나를 고르면 그 카테고리의 그림만 표시되고, 그중에서 담음
+  - **카테고리별**: 대상·재료·크기에서 여러 개를 고르면 맞는 그림만 표시되고, 그중에서 담음. 그림 검색과 같이 같은 분류는 "또는", 다른 분류는 "그리고"
   - **자유**: 내 그림이 모두 표시되고, 원하는 것을 담음
 - 이름(비우면 카테고리 이름), 공개 여부, 담긴 그림을 나중에 수정 가능. 종류는 만들 때만 정함
 - 카테고리별에는 새로 올린 그림과 분류를 고쳐 새로 맞게 된 그림이 자동으로 담김. 직접 뺀 그림은 다시 담기지 않음
@@ -157,11 +157,11 @@
 
 | 분류 | 선택 | 항목(초안) |
 |---|---|---|
-| 대상 | 1개, 필수 | 인물, 동물, 풍경, 어반드로잉, 정물, 식물, 일러스트, 캐릭터, 추상, 기타 |
+| 대상 | 여러 개, 필수 | 인물, 동물, 풍경, 어반드로잉, 정물, 식물, 일러스트, 캐릭터, 추상, 기타 |
 | 재료 | 여러 개, 필수 | 연필, 펜, 만년필, 마카, 색연필, 수채, 아크릴, 과슈, 오일파스텔, 디지털, 기타 |
 | 크기 | 1개, 선택 | 아래 표 |
 
-재료가 복수 선택인 이유는 "펜 + 수채" 같은 조합이 흔하기 때문입니다.
+대상과 재료가 복수 선택인 이유는 "인물 + 풍경", "펜 + 수채" 같은 조합이 흔하기 때문입니다.
 
 | 크기 | 대략(mm) | 참고 |
 |---|---|---|
@@ -180,11 +180,11 @@
 users          id, code_hash, public_id(고유), nickname, bio, link, created_at
 sessions       token_hash, user_id, expires_at
 entry_attempts ip_hash, created_at           ← 코드 추측 제한
-artworks       id, user_id, title, description, subject, media[],
+artworks       id, user_id, title, description, subjects[], media[],
                size_type, width_mm, height_mm, is_public, img_width, img_height,
                border_color, border_width, edit_params(꼭짓점·비율·회전·보정값),
                created_at
-libraries      id, user_id, title, category_group, category_value, is_public, created_at
+libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at
 library_items  library_id, artwork_id
 walls          id, user_id, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at

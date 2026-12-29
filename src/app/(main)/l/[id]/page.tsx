@@ -8,7 +8,7 @@ import { BackButton } from "@/components/back-button";
 import { DeleteButton } from "@/components/delete-button";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
-import { categoryName } from "@/lib/catalog";
+import { categoriesName } from "@/lib/catalog";
 import { findLibrary } from "@/lib/libraries";
 import { requireUser } from "@/lib/session";
 
@@ -21,13 +21,13 @@ export async function generateMetadata({ params }: PageProps<"/l/[id]">): Promis
 export default async function LibraryPage({ params }: PageProps<"/l/[id]">) {
   const library = await load((await params).id);
   if (!library) notFound();
-  const { artworks, category, owner } = library;
+  const { artworks, owner } = library;
   return (
     <PageTransition>
       <BackButton />
       <h1 className="text-2xl font-bold">{library.title}</h1>
       <p className="mt-1 text-muted">
-        {category ? categoryName(category) : "자유"} · {artworks.length}장{!library.isPublic && " · 비공개"}
+        {categoriesName(library.categories) || "자유"} · {artworks.length}장{!library.isPublic && " · 비공개"}
         {!library.isMine && <> · <Link href={`/u/${owner.publicId}`} transitionTypes={["push"]} className="font-medium text-ink">{owner.nickname}</Link></>}
       </p>
       {library.isMine && (

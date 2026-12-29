@@ -12,7 +12,9 @@ export function Chip({ active, onClick, disabled, children }: { active: boolean;
   );
 }
 
-export type DraftInfo = Omit<ArtworkInfo, "subject" | "border"> & { subject: ArtworkInfo["subject"] | null };
+export const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+
+export type DraftInfo = Omit<ArtworkInfo, "border">;
 
 export function InfoFields({ value, onChange }: { value: DraftInfo; onChange: (value: DraftInfo) => void }) {
   const set = (patch: Partial<DraftInfo>) => onChange({ ...value, ...patch });
@@ -20,10 +22,10 @@ export function InfoFields({ value, onChange }: { value: DraftInfo; onChange: (v
   return (
     <div className="space-y-7">
       <fieldset>
-        <legend className="label">대상</legend>
+        <legend className="label">대상 <span className="font-normal text-muted">여러 개 고를 수 있어요</span></legend>
         <div className="flex flex-wrap gap-2">
           {entries(SUBJECTS).map(([key, name]) => (
-            <Chip key={key} active={value.subject === key} onClick={() => set({ subject: key })}>{name}</Chip>
+            <Chip key={key} active={value.subjects.includes(key)} onClick={() => set({ subjects: toggle(value.subjects, key) })}>{name}</Chip>
           ))}
         </div>
       </fieldset>
@@ -31,10 +33,7 @@ export function InfoFields({ value, onChange }: { value: DraftInfo; onChange: (v
         <legend className="label">재료 <span className="font-normal text-muted">여러 개 고를 수 있어요</span></legend>
         <div className="flex flex-wrap gap-2">
           {entries(MEDIA).map(([key, name]) => (
-            <Chip
-              key={key} active={value.media.includes(key)}
-              onClick={() => set({ media: value.media.includes(key) ? value.media.filter((m) => m !== key) : [...value.media, key] })}
-            >{name}</Chip>
+            <Chip key={key} active={value.media.includes(key)} onClick={() => set({ media: toggle(value.media, key) })}>{name}</Chip>
           ))}
         </div>
       </fieldset>
