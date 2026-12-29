@@ -2,7 +2,7 @@ import "server-only";
 import { cleanCategories, type Categories } from "./catalog";
 import { db } from "./db";
 import { isUuid } from "./parse";
-import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork } from "./types";
+import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork, Person } from "./types";
 
 const PAGE_SIZE = 24;
 
@@ -71,29 +71,27 @@ export async function findArtwork(viewerId: string, id: string): Promise<(Artwor
   const [artwork] = await db()<(Artwork & { isMine: boolean })[]>`
     select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType",
       a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
-      json_build_object('publicId', u.public_id, 'nickname', u.nickname) as owner,
+      json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
       a.user_id = ${viewerId} as "isMine"
     from artworks a join users u on u.id = a.user_id
     where a.id = ${id} and (a.is_public or a.user_id = ${viewerId})`;
   return artwork ?? null;
 }
 
-export type Uploader = { publicId: string; nickname: string };
-
 /** 조건에 맞는 공개 그림을 최근에 올린 유저. 유저당 한 번만 나온다. */
-export async function recentUploaders(filter: Categories): Promise<Uploader[]> {
-  return db()<Uploader[]>`
-    select u.public_id as "publicId", u.nickname
+export async function recentUploaders(filter: Categories): Promise<Person[]> {
+  return db()<Person[]>`
+    select u.public_id as "publicId", u.nickname, u.avatar_rev as "avatar"
     from artworks a join users u on u.id = a.user_id
     where a.is_public ${filterSql(filter)}
     group by u.id order by max(a.created_at) desc limit 10`;
 }
 
-export async function searchUsers(query: string): Promise<Uploader[]> {
+export async function searchUsers(query: string): Promise<Person[]> {
   const q = query.normalize("NFC").trim().replace(/^@/, "").toLowerCase();
   if (!q) return [];
-  return db()<Uploader[]>`
-    select public_id as "publicId", nickname from users
+  return db()<Person[]>`
+    select public_id as "publicId", nickname, avatar_rev as "avatar" from users
     where starts_with(public_id, ${q}) or strpos(lower(nickname), ${q}) > 0
     order by public_id = ${q} desc, public_id limit 20`;
 }

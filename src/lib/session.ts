@@ -40,7 +40,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const [user] = await db()<CurrentUser[]>`
-    select u.id, u.public_id as "publicId", u.nickname, u.bio, u.link
+    select u.id, u.public_id as "publicId", u.nickname, u.bio, u.link, u.avatar_rev as "avatar"
     from sessions s join users u on u.id = s.user_id
     where s.token_hash = ${hashToken(token)} and s.expires_at > now()`;
   return user ?? null;

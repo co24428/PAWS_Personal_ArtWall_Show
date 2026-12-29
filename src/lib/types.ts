@@ -1,5 +1,8 @@
 import type { Categories, Medium, SizeType, Subject } from "./catalog";
 
+/** 이름과 프로필 사진을 보여 주는 데 필요한 값. avatar는 사진 버전이며 없으면 null. */
+export type Person = { publicId: string; nickname: string; avatar: string | null };
+
 export type Border = { color: string; width: number };
 
 export type Artwork = {
@@ -18,7 +21,7 @@ export type Artwork = {
   imgHeight: number;
   border: Border;
   createdAt: string;
-  owner: { publicId: string; nickname: string };
+  owner: Person;
 };
 
 /** 목록과 아트월에 필요한 만큼만 */

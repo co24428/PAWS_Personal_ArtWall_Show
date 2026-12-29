@@ -43,7 +43,7 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
         <div>
           <h1 className="text-2xl font-bold">{artwork.title || "제목 없는 그림"}</h1>
           <Link href={artwork.isMine ? "/me" : `/u/${owner.publicId}`} className="press mt-3 inline-flex min-h-11 items-center gap-2.5">
-            <Avatar nickname={owner.nickname} className="size-9" />
+            <Avatar person={owner} className="size-9" />
             <span className="font-medium">{owner.nickname}</span>
           </Link>
           {artwork.description && <p className="mt-4 whitespace-pre-line">{artwork.description}</p>}

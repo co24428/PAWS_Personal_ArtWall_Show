@@ -40,7 +40,7 @@ export async function findLibrary(viewerId: string, id: string): Promise<Library
   if (!isUuid(id)) return null;
   const [row] = await db()<Library[]>`
     select l.id, l.title, l.is_public as "isPublic", ${categories()},
-      json_build_object('publicId', u.public_id, 'nickname', u.nickname) as owner, l.user_id = ${viewerId} as "isMine",
+      json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner, l.user_id = ${viewerId} as "isMine",
       coalesce((select json_agg(${thumb()} order by a.created_at desc, a.id desc) from ${visibleItems(viewerId)}), '[]') as artworks
     from libraries l join users u on u.id = l.user_id
     where l.id = ${id} and (l.is_public or l.user_id = ${viewerId})`;

@@ -10,6 +10,8 @@ export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readon
 export const imagePath = (userId: string, artworkId: string, kind: ImageKind, rev: string | null = null) =>
   `${userId}/${artworkId}/${kind}${rev && kind !== "original" ? `-${rev}` : ""}.jpg`;
 
+export const avatarPath = (userId: string, rev: string) => `${userId}/avatar-${rev}.jpg`;
+
 interface Storage {
   put(key: string, data: Uint8Array<ArrayBuffer>): Promise<void>;
   get(key: string): Promise<BodyInit | null>;
