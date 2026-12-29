@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { encode, resize, type Source } from "@/lib/client/image";
 import { Warper } from "@/lib/client/warp";
-import { fullCorners, initialCorners, NO_FILTERS, outputSize, rotateCorners, type Corners, type CropRatio, type EditParams } from "@/lib/crop";
+import { fullCorners, initialCorners, NO_FILTERS, outputSize, rotateCorners, type Corners, type CropRatio, type EditParams, type Filters } from "@/lib/crop";
 import type { Border } from "@/lib/types";
 import { NO_BORDER } from "../border-picker";
 
@@ -32,17 +32,17 @@ export function useImageEdit() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [source]);
 
-  /** 사진을 연다. saved가 있으면 저장된 편집에서 이어 간다. */
-  const start = useCallback((next: Source, saved?: { params: EditParams | null; border: Border }) => {
-    const params = saved?.params;
+  /** 사진을 연다. params가 있으면 저장된 편집에서 이어 가고, filters만 있으면 보정값만 이어 쓴다. */
+  const start = useCallback((next: Source, from: { params?: EditParams | null; filters?: Filters; border?: Border } = {}) => {
+    const { params } = from;
     setSource(next);
     setCorners(params?.corners ?? initialCorners(next.canvas.width, next.canvas.height));
     setRatio(params?.ratio ?? "square");
     // 정사각형은 처음 기본값이라 직접 고른 것인지 알 수 없다. 모양을 고치면 자동 비율로 바뀌게 둔다.
     setRatioChosen(params?.ratio === "postcard");
     setTurns(params?.turns ?? 0);
-    setFilters(params?.filters ?? NO_FILTERS);
-    setBorder(saved?.border ?? NO_BORDER);
+    setFilters(params?.filters ?? from.filters ?? NO_FILTERS);
+    setBorder(from.border ?? NO_BORDER);
   }, []);
 
   const moveCorners = (next: Corners, cornerMoved: boolean) => {
