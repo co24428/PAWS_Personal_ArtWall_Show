@@ -14,7 +14,7 @@ import { Switch } from "./switch";
 
 type Kind = "category" | "free";
 const KINDS: { key: Kind; name: string; hint: string }[] = [
-  { key: "category", name: "카테고리별", hint: "고른 카테고리의 그림만 보여 줘요" },
+  { key: "category", name: "카테고리별", hint: "고른 카테고리의 그림만 모여요. 새 그림은 자동으로 담겨요" },
   { key: "free", name: "자유", hint: "내 그림을 모두 보고 골라요" },
 ];
 
@@ -119,6 +119,11 @@ export function LibraryForm({ artworks, library }: { artworks: MyArtwork[]; libr
               <div className="mt-3">
                 <Switch label="공개" hint={isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={isPublic} onChange={setIsPublic} />
               </div>
+              {category && (
+                <p className="mt-4 rounded-xl bg-fill px-4 py-3 text-sm">
+                  앞으로 올리는 {categoryName(category)} 그림은 자동으로 담겨요. 여기서 뺀 그림은 다시 담기지 않아요.
+                </p>
+              )}
               {shown.length ? (
                 <>
                   <div className="mt-5 mb-2 flex min-h-11 items-center justify-between">

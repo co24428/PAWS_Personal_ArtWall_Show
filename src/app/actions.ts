@@ -10,7 +10,7 @@ import { requireEnv } from "@/lib/env";
 import { isImageSize, isUuid, parseInfo, parseLibrary } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
 import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
-import { saveLibrary as storeLibrary } from "@/lib/libraries";
+import { addToMatchingLibraries, matchingLibraries, saveLibrary as storeLibrary } from "@/lib/libraries";
 import type { ArtworkInfo, LibraryInput } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
@@ -138,13 +138,15 @@ export async function createArtwork(input: NewArtwork): Promise<{ error?: string
   const uploaded = await Promise.all(IMAGE_KINDS.map((kind) => storage().exists(imagePath(user.id, id, kind))));
   if (uploaded.includes(false)) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
 
-  const sql = db();
-  // 응답을 못 받아 다시 저장해도 같은 그림이 두 번 생기지 않는다
-  await sql`
-    insert into artworks ${sql({
-      id, user_id: user.id, ...infoColumns(parsed.info), img_width: imgWidth, img_height: imgHeight,
-      edit_params: sql.json(editParams as postgres.JSONValue),
-    })} on conflict (id) do nothing`;
+  await db().begin(async (sql) => {
+    // 응답을 못 받아 다시 저장해도 같은 그림이 두 번 생기지 않는다
+    const inserted = await sql`
+      insert into artworks ${sql({
+        id, user_id: user.id, ...infoColumns(parsed.info), img_width: imgWidth, img_height: imgHeight,
+        edit_params: sql.json(editParams as postgres.JSONValue),
+      })} on conflict (id) do nothing`;
+    if (inserted.count) await addToMatchingLibraries(sql, user.id, id);
+  });
   revalidatePath("/", "layout");
   return {};
 }
@@ -154,10 +156,14 @@ export async function updateArtwork(id: string, input: ArtworkInfo): Promise<{ e
   const parsed = parseInfo(input);
   if ("error" in parsed) return parsed;
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const sql = db();
-  const updated = await sql`
-    update artworks set ${sql(infoColumns(parsed.info))} where id = ${id} and user_id = ${user.id}`;
-  if (!updated.count) return { error: "수정할 그림을 찾을 수 없어요." };
+  const found = await db().begin(async (sql) => {
+    const before = await matchingLibraries(sql, user.id, id);
+    const updated = await sql`
+      update artworks set ${sql(infoColumns(parsed.info))} where id = ${id} and user_id = ${user.id}`;
+    if (updated.count) await addToMatchingLibraries(sql, user.id, id, before);
+    return updated.count > 0;
+  });
+  if (!found) return { error: "수정할 그림을 찾을 수 없어요." };
   revalidatePath("/", "layout");
   return {};
 }

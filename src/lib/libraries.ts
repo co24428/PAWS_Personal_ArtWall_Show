@@ -1,4 +1,5 @@
 import "server-only";
+import type { TransactionSql } from "postgres";
 import { parseCategory } from "./catalog";
 import { db } from "./db";
 import { isUuid } from "./parse";
@@ -11,15 +12,19 @@ const thumb = () => db()`json_build_object('id', a.id, 'title', a.title, 'isPubl
   'imgWidth', a.img_width, 'imgHeight', a.img_height,
   'border', json_build_object('color', a.border_color, 'width', a.border_width))`;
 
+/** 그림 a가 라이브러리 l의 카테고리에 맞는지. 자유 라이브러리는 항상 참. */
+const matches = () => db()`
+  case l.category_group
+    when 'subject' then a.subject = l.category_value
+    when 'medium' then l.category_value = any(a.media)
+    when 'size' then a.size_type is not distinct from l.category_value
+    else true end`;
+
 /** 라이브러리 l에 담겨 있고 지금 보는 사람에게 보이는 그림. 분류를 고쳐 더는 맞지 않는 그림은 빠진다. */
 const visibleItems = (viewerId: string) => db()`
   library_items i join artworks a on a.id = i.artwork_id
   where i.library_id = l.id and (a.is_public or a.user_id = ${viewerId})
-    and case l.category_group
-      when 'subject' then a.subject = l.category_value
-      when 'medium' then l.category_value = any(a.media)
-      when 'size' then a.size_type is not distinct from l.category_value
-      else true end`;
+    and ${matches()}`;
 
 /** 다른 사람에게는 공개이면서 볼 수 있는 그림이 있는 라이브러리만 보인다. */
 export async function listLibraries(viewerId: string, ownerPublicId: string): Promise<LibraryCard[]> {
@@ -66,4 +71,24 @@ export async function saveLibrary(userId: string, id: string | null, input: Libr
       select ${row.id}, a.id from artworks a where a.user_id = ${userId} and a.id = any(${artworkIds}::uuid[])`;
     return row.id;
   });
+}
+
+/** 그림의 분류에 맞는 내 카테고리별 라이브러리 */
+export async function matchingLibraries(sql: TransactionSql, userId: string, artworkId: string): Promise<string[]> {
+  const rows = await sql<{ id: string }[]>`
+    select l.id from libraries l join artworks a on a.user_id = l.user_id
+    where a.id = ${artworkId} and l.user_id = ${userId} and l.category_group is not null and ${matches()}`;
+  return rows.map((row) => row.id);
+}
+
+/**
+ * 새로 맞게 된 카테고리별 라이브러리에 그림을 담는다.
+ * 전부터 맞던 곳(already)은 건드리지 않아, 직접 뺀 그림이 되돌아오지 않는다.
+ */
+export async function addToMatchingLibraries(sql: TransactionSql, userId: string, artworkId: string, already: string[] = []) {
+  const ids = (await matchingLibraries(sql, userId, artworkId)).filter((id) => !already.includes(id));
+  if (!ids.length) return;
+  await sql`
+    insert into library_items (library_id, artwork_id)
+    select id, ${artworkId} from unnest(${ids}::uuid[]) as id on conflict do nothing`;
 }
