@@ -77,8 +77,8 @@ export function homography([p0, p1, p2, p3]: Corners): number[] {
   ];
 }
 
-export type Filters = { brightness: number; contrast: number; saturation: number; sharpness: number; warmth: number };
-export const NO_FILTERS: Filters = { brightness: 0, contrast: 0, saturation: 0, sharpness: 0, warmth: 0 };
+export type Filters = { brightness: number; contrast: number; saturation: number; sharpness: number; warmth: number; /** 종이 하얗게(0~100) */ paper: number };
+export const NO_FILTERS: Filters = { brightness: 0, contrast: 0, saturation: 0, sharpness: 0, warmth: 0, paper: 0 };
 
 /** 원본에서 완성본을 다시 만들 수 있는 값. 그림과 함께 저장한다. */
 export type EditParams = { corners: Corners; ratio: CropRatio; turns: number; filters: Filters };
