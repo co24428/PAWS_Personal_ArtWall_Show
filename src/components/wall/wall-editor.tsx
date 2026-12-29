@@ -6,12 +6,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Layer, Rect, Stage, Transformer } from "react-konva";
 import type { ArtworkThumb, Wall } from "@/lib/types";
 import {
-  addItem, alignToGrid, changeSettings, dropItem, emptyWall, gridOf, isAligned, isInside, moveLayer, PRESETS, WALL_COLORS, type LayerMove,
+  addItem, alignToGrid, changeSettings, dropItem, gridOf, isAligned, isInside, moveLayer, PRESETS, WALL_COLORS, type LayerMove,
 } from "@/lib/wall-layout";
 import { ArtImage } from "../art-image";
 import { Swatch } from "../border-picker";
 import { ConfirmDialog } from "../confirm-dialog";
 import { Segmented } from "../segmented";
+import { Switch } from "../switch";
 import { ArtNode } from "./art-node";
 import { useAutosave } from "./use-autosave";
 import { useHistory } from "./use-history";
@@ -25,13 +26,10 @@ function fitView(size: Size, wall: Size): View {
   return { scale, x: (size.width - wall.width * scale) / 2, y: (size.height - wall.height * scale) / 2 };
 }
 
-const defaultWall = () => emptyWall(matchMedia("(min-width: 48rem)").matches ? "web" : "phone");
-
-export default function WallEditor({ initial, artworks }: { initial: Wall | null; artworks: ArtworkThumb[] }) {
+export default function WallEditor({ id, initial, artworks }: { id: string; initial: Wall; artworks: ArtworkThumb[] }) {
   const router = useRouter();
-  const [start] = useState(() => initial ?? defaultWall());
-  const { present: wall, commit, undo, redo, canUndo, canRedo } = useHistory(start);
-  const { status, flush } = useAutosave(wall);
+  const { present: wall, commit, undo, redo, canUndo, canRedo } = useHistory(initial);
+  const { status, flush } = useAutosave(id, wall);
 
   const [selected, setSelected] = useState<string | null>(null);
   const [panel, setPanel] = useState<"art" | "wall">("art");
@@ -167,7 +165,7 @@ export default function WallEditor({ initial, artworks }: { initial: Wall | null
   const leave = async () => {
     setLeaving(true);
     if (await flush()) {
-      router.push("/wall", { transitionTypes: ["pop"] });
+      router.replace(`/wall/${id}`, { transitionTypes: ["pop"] });
       router.refresh();
     } else setLeaving(false);
   };
@@ -264,6 +262,10 @@ export default function WallEditor({ initial, artworks }: { initial: Wall | null
             <Drawer artworks={artworks} hung={hung} onAdd={add} toWall={toWall} onSelectHung={setSelected} />
           ) : (
             <div className="grid max-h-[34dvh] gap-x-10 gap-y-4 overflow-y-auto pb-1 sm:grid-cols-2">
+              <div className="space-y-3 sm:col-span-2">
+                <TitleInput key={wall.title} value={wall.title} onCommit={(title) => commit((w) => (w.title === title ? w : { ...w, title }))} />
+                <Switch label="공개" hint={wall.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={wall.isPublic} onChange={(isPublic) => commit((w) => ({ ...w, isPublic }))} />
+              </div>
               <div className="space-y-3">
                 <Segmented
                   label="배치 방식" value={wall.mode} options={[["grid", "격자"], ["free", "자유"]]}
@@ -334,6 +336,20 @@ function Slider({ name, value, onChange, ...range }: { name: string; value: numb
       <input type="range" {...range} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       <output className="text-right text-muted tabular-nums">{value}</output>
     </label>
+  );
+}
+
+function TitleInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+  return (
+    <input
+      aria-label="전시 이름" className="input" maxLength={40} defaultValue={value}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      onBlur={(e) => {
+        const next = e.target.value.trim();
+        if (next) onCommit(next);
+        else e.target.value = value; // 이름은 비울 수 없다
+      }}
+    />
   );
 }
 

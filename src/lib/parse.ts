@@ -59,6 +59,9 @@ export function parseWall(v: unknown): Wall | null {
   if (mode !== "grid" && mode !== "free") return null;
   if (!isInt(gridCols, 1, 20) || !isInt(gridMargin, 0, 400)) return null;
 
+  const title = text(v.title);
+  if (!title || [...title].length > 40) return null;
+
   const items: WallItem[] = [];
   const seen = new Set<string>();
   for (const item of v.items) {
@@ -68,7 +71,7 @@ export function parseWall(v: unknown): Wall | null {
     seen.add(item.artworkId);
     items.push({ artworkId: item.artworkId, x: item.x, y: item.y, width: item.width, rotation: item.rotation });
   }
-  return { width, height, background, mode, gridCols, gridMargin, items };
+  return { title, isPublic: v.isPublic !== false, width, height, background, mode, gridCols, gridMargin, items };
 }
 
 export function parseLibrary(v: unknown): { library: LibraryInput } | { error: string } {

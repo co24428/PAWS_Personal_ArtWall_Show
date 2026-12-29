@@ -7,11 +7,12 @@ import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { db } from "@/lib/db";
 import { requireEnv } from "@/lib/env";
-import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary } from "@/lib/parse";
+import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary, parseWall } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
 import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
+import { insertWall } from "@/lib/walls";
 import { addToMatchingLibraries, matchingLibraries, saveLibrary as storeLibrary } from "@/lib/libraries";
-import type { ArtworkInfo, Border, LibraryInput } from "@/lib/types";
+import type { ArtworkInfo, Border, LibraryInput, Wall } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
 } from "@/lib/validation";
@@ -236,8 +237,33 @@ export async function saveLibrary(id: string | null, input: LibraryInput): Promi
 export async function deleteLibrary(id: string): Promise<{ error?: string }> {
   const user = await requireUser();
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const deleted = await db()`delete from libraries where id = ${id} and user_id = ${user.id}`;
+  const deleted = await db().begin(async (sql) => {
+    // 비공개 라이브러리에 속해 숨어 있던 전시가, 라이브러리가 사라지면서 공개되지 않게 한다
+    await sql`
+      update walls w set is_public = false from libraries l
+      where l.id = w.library_id and l.id = ${id} and l.user_id = ${user.id} and not l.is_public`;
+    return sql`delete from libraries where id = ${id} and user_id = ${user.id}`;
+  });
   if (!deleted.count) return { error: "삭제할 라이브러리를 찾을 수 없어요." };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function createWall(libraryId: string | null, input: Wall): Promise<{ id: string } | { error: string }> {
+  const user = await requireUser();
+  const wall = parseWall(input);
+  if (!wall || (libraryId !== null && !isUuid(libraryId))) return { error: "이름은 1~40자로 입력해 주세요." };
+  const id = await insertWall(user.id, libraryId, wall);
+  if (!id) return { error: "라이브러리를 찾을 수 없어요." };
+  revalidatePath("/", "layout");
+  return { id };
+}
+
+export async function deleteWall(id: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (!isUuid(id)) return { error: "잘못된 요청이에요." };
+  const deleted = await db()`delete from walls where id = ${id} and user_id = ${user.id}`;
+  if (!deleted.count) return { error: "삭제할 전시를 찾을 수 없어요." };
   revalidatePath("/", "layout");
   return {};
 }

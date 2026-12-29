@@ -8,9 +8,11 @@ import { BackButton } from "@/components/back-button";
 import { DeleteButton } from "@/components/delete-button";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
+import { ExhibitionRow } from "@/components/wall/exhibition-list";
 import { categoriesName } from "@/lib/catalog";
 import { findLibrary } from "@/lib/libraries";
 import { requireUser } from "@/lib/session";
+import { listExhibitions } from "@/lib/walls";
 
 const load = cache(async (id: string) => findLibrary((await requireUser()).id, id));
 
@@ -22,6 +24,7 @@ export default async function LibraryPage({ params }: PageProps<"/l/[id]">) {
   const library = await load((await params).id);
   if (!library) notFound();
   const { artworks, owner } = library;
+  const exhibitions = await listExhibitions((await requireUser()).id, owner.publicId, library.id);
   return (
     <PageTransition>
       <BackButton />
@@ -35,11 +38,18 @@ export default async function LibraryPage({ params }: PageProps<"/l/[id]">) {
           <Link href={`/l/${library.id}/edit`} transitionTypes={["push"]} className="btn-quiet">수정</Link>
           <DeleteButton
             action={deleteLibrary.bind(null, library.id)} backTo="/me?tab=libraries"
-            title="이 라이브러리를 삭제할까요?" body="묶음만 사라지고 그림은 그대로 남아요."
+            title="이 라이브러리를 삭제할까요?" body="묶음만 사라지고 그림과 전시는 그대로 남아요."
           />
         </div>
       )}
-      <div className="mt-6">
+      {(library.isMine || exhibitions.length > 0) && (
+        <section className="mt-7" aria-labelledby="exhibitions">
+          <h2 id="exhibitions" className="mb-3 text-lg font-semibold">전시</h2>
+          <ExhibitionRow exhibitions={exhibitions} createFrom={library.isMine ? library.id : undefined} />
+        </section>
+      )}
+      <div className="mt-7">
+        <h2 className="mb-3 text-lg font-semibold">그림</h2>
         {artworks.length ? <ArtworkGrid initial={{ items: artworks, nextCursor: null }} query={`library=${library.id}`} /> : <Notice title="담긴 그림이 없어요" />}
       </div>
     </PageTransition>

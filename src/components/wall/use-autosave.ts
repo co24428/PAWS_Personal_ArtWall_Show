@@ -4,7 +4,7 @@ import type { Wall } from "@/lib/types";
 export type SaveStatus = "saved" | "saving" | "error";
 
 /** 바뀐 뒤 잠시 기다렸다가 저장한다. 저장은 한 번에 하나씩만 보내 순서가 뒤바뀌지 않게 한다. */
-export function useAutosave(wall: Wall) {
+export function useAutosave(id: string, wall: Wall) {
   const [status, setStatus] = useState<SaveStatus>("saved");
   const latest = useRef(wall);
   const saved = useRef(wall);
@@ -17,7 +17,7 @@ export function useAutosave(wall: Wall) {
         const target = latest.current;
         setStatus("saving");
         try {
-          const res = await fetch("/api/wall", {
+          const res = await fetch(`/api/walls/${id}`, {
             method: "PUT", body: JSON.stringify(target), headers: { "content-type": "application/json" },
           });
           if (!res.ok) throw new Error(String(res.status));
@@ -32,7 +32,7 @@ export function useAutosave(wall: Wall) {
     };
     running.current = run().finally(() => { running.current = null; });
     return running.current;
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     latest.current = wall;
@@ -45,7 +45,7 @@ export function useAutosave(wall: Wall) {
   useEffect(() => {
     const send = () => {
       if (latest.current === saved.current) return;
-      fetch("/api/wall", {
+      fetch(`/api/walls/${id}`, {
         method: "PUT", body: JSON.stringify(latest.current), headers: { "content-type": "application/json" }, keepalive: true,
       }).catch(() => {});
     };
@@ -54,7 +54,7 @@ export function useAutosave(wall: Wall) {
       window.removeEventListener("pagehide", send);
       send();
     };
-  }, []);
+  }, [id]);
 
   return { status, flush };
 }

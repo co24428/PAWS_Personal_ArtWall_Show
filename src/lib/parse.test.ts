@@ -35,7 +35,7 @@ test("이미지 크기", () => {
 test("아트월 배치 검사", () => {
   const item = { artworkId: id, x: 1, y: 1, width: 100, rotation: 0 };
   assert.ok(parseWall({ ...emptyWall("web"), items: [item] }));
-  for (const bad of [{ items: [item, item] }, { items: [{ ...item, x: NaN }] }, { items: [{ ...item, artworkId: "x" }] }, { width: 10 }, { mode: "x" }, { background: "url(x)" }])
+  for (const bad of [{ items: [item, item] }, { items: [{ ...item, x: NaN }] }, { items: [{ ...item, artworkId: "x" }] }, { width: 10 }, { mode: "x" }, { background: "url(x)" }, { title: " " }, { title: "가".repeat(41) }])
     assert.equal(parseWall({ ...emptyWall("web"), items: [], ...bad }), null, JSON.stringify(bad));
 });
 

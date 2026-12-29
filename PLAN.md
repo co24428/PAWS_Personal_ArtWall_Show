@@ -22,7 +22,7 @@
 | 공개 여부 | 기본 공개, 그림마다 비공개 선택 가능 |
 | 기술 구성 | Next.js + Supabase + Vercel |
 | Supabase 프로젝트 | 테스트 동안 YouTheater 프로젝트를 함께 사용. 스키마 `paws`, 계정 `paws_app`, 버킷 `paws-artworks`로 분리. 정식 오픈 전에 전용 프로젝트로 이전 |
-| 아트월 개수 | 유저당 1개로 시작, 데이터 구조는 여러 개를 지원 |
+| 아트월 개수 | 유저당 여러 개. 라이브러리마다 따로 만들 수 있음 |
 | 화면 느낌 | 버튼과 화면 이동에 애플 스타일의 자연스러운 인터랙션 |
 
 ## 2. 화면 구성
@@ -35,7 +35,7 @@
 | 내 그림 | 상단에 프로필 사진·닉네임·공개 ID·그림 수·소개·링크, 아래에 내 그림 3열 격자(최신순) |
 | 탐색 | 전체 그림 카테고리 검색, 최근 업로드 유저, 유저 검색 |
 | **＋ 업로드** | 선택 → 크롭 → 보정 → 정보 입력 |
-| 전시 | 내 아트월 보기와 편집 |
+| 전시 | 라이브러리별 전시 목록, 전시 만들기·보기·수정 |
 | 그림 상세 | 큰 이미지, 제목·설명, 카테고리, 작성자 |
 | 라이브러리 | 내 그림을 카테고리별 또는 자유롭게 묶어 보기 |
 | 유저 페이지 | 그 유저의 `그림` / `라이브러리` / `전시` 탭 (읽기 전용) |
@@ -101,6 +101,13 @@
 - P0: 사진에 포함된 촬영 위치 정보는 업로드 전에 제거
 
 ### 3.3 전시 (아트월)
+
+**목록과 만들기**
+- P0: 전시 탭에 만들기 버튼과, 라이브러리별로 묶은 전시 미리보기 목록. 라이브러리를 고르면 그 전시만 크게 표시
+- P0: 만들 때 `모든 그림` 또는 라이브러리 하나를 선택. 라이브러리 화면에서도 바로 만들 수 있음
+- P0: 라이브러리 전시를 편집할 때는 그 라이브러리의 그림만 표시. 나중에 라이브러리에서 빠진 그림도 벽에는 남음
+- P0: 전시마다 이름과 공개 여부. 비공개 라이브러리의 전시는 함께 숨겨짐
+- P0: 라이브러리를 삭제해도 전시는 `모든 그림` 묶음에 남음. 비공개 라이브러리였다면 전시도 비공개로 바뀜
 
 **캔버스**
 - P0: 프리셋 `스마트폰`(세로) / `웹`(가로) / `큰 벽`
@@ -186,7 +193,7 @@ artworks       id, user_id, title, description, subjects[], media[],
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at
 library_items  library_id, artwork_id
-walls          id, user_id, width, height, background,
+walls          id, user_id, library_id, title, is_public, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at
 wall_items     wall_id, artwork_id, x, y, width, rotation, z_index
 ```

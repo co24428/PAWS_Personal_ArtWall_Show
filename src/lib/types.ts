@@ -38,6 +38,8 @@ export type ArtworkInfo = Pick<
 export type WallItem = { artworkId: string; x: number; y: number; width: number; rotation: number };
 
 export type Wall = {
+  title: string;
+  isPublic: boolean;
   width: number;
   height: number;
   background: string;
@@ -55,3 +57,10 @@ type LibraryBase = { id: string; title: string; isPublic: boolean; /** 모두 �
 export type LibraryCard = LibraryBase & { count: number; covers: ArtworkThumb[] };
 export type Library = LibraryBase & { owner: Artwork["owner"]; isMine: boolean; artworks: ArtworkThumb[] };
 export type LibraryInput = Pick<LibraryBase, "title" | "isPublic" | "categories"> & { artworkIds: string[] };
+
+/** 전시 하나. isPublic은 라이브러리의 공개 여부까지 합친 값이고, library가 null이면 모든 그림에서 고른 전시다. */
+export type Exhibition = {
+  id: string; title: string; isPublic: boolean; isMine: boolean;
+  library: { id: string; title: string } | null; wall: Wall; artworks: ArtworkThumb[];
+};
+export type ExhibitionPage = Exhibition & { owner: Person };

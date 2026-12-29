@@ -1,31 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
-import { WallView } from "@/components/wall/wall-view";
+import { ExhibitionList } from "@/components/wall/exhibition-list";
+import { listLibraries } from "@/lib/libraries";
 import { requireUser } from "@/lib/session";
-import { findWall } from "@/lib/walls";
+import { listExhibitions } from "@/lib/walls";
 
 export const metadata: Metadata = { title: "전시" };
 
-export default async function WallPage() {
+export default async function ExhibitionsPage() {
   const user = await requireUser();
-  const wall = await findWall(user.id, user.publicId);
-  const edit = (label: string) => <Link href="/wall/edit" transitionTypes={["push"]} className="btn-primary">{label}</Link>;
+  const [exhibitions, libraries] = await Promise.all([
+    listExhibitions(user.id, user.publicId),
+    listLibraries(user.id, user.publicId),
+  ]);
   return (
     <PageTransition>
       <div className="mb-5 flex min-h-11 items-center justify-between">
-        <h1 className="text-2xl font-bold">내 아트월</h1>
-        {wall?.wall.items.length ? edit("편집") : null}
+        <h1 className="text-2xl font-bold">전시</h1>
+        <Link href="/wall/new" transitionTypes={["push"]} className="btn-primary">전시 만들기</Link>
       </div>
-      {wall?.wall.items.length ? (
-        <WallView {...wall} />
-      ) : (
-        <Notice title="아직 비어 있는 벽이에요">
-          <p className="mb-4">올린 그림을 골라 원하는 자리에 걸어 보세요.</p>
-          {edit("그림 걸기")}
-        </Notice>
-      )}
+      <ExhibitionList exhibitions={exhibitions} libraries={libraries.map(({ id, title }) => ({ id, title }))} canEdit />
     </PageTransition>
   );
 }
