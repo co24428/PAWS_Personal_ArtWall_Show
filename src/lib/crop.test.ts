@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fullCorners, homography, initialCorners, isValid, moveAll, moveCorner, outputSize, rotateCorners, type Corners } from "./crop.ts";
+import { fullCorners, homography, initialCorners, isValid, moveAll, moveCorner, NO_FILTERS, outputSize, parseEditParams, rotateCorners, type Corners } from "./crop.ts";
 
 const skewed: Corners = [{ x: 0.2, y: 0.1 }, { x: 0.9, y: 0.25 }, { x: 0.8, y: 0.95 }, { x: 0.05, y: 0.7 }];
 const apply = (m: number[], x: number, y: number) => {
@@ -44,4 +44,12 @@ test("꼬인 모양이 되는 이동은 무시하고, 전체 이동은 사진 �
   assert.equal(moveCorner(skewed, 0, { x: 0.95, y: 0.9 }), skewed);
   const moved = moveAll(skewed, 5, -5);
   assert.ok(moved.every((p) => p.x <= 1 + 1e-9 && p.y >= -1e-9));
+});
+
+test("저장된 편집값을 읽고, 알 수 없는 값은 거른다", () => {
+  const saved = { corners: skewed, ratio: "auto", turns: 3, filters: { ...NO_FILTERS, brightness: 20 } };
+  assert.deepEqual(parseEditParams(JSON.parse(JSON.stringify(saved))), saved);
+  assert.deepEqual(parseEditParams({ ...saved, filters: { brightness: 999, x: 1 } })?.filters, NO_FILTERS);
+  for (const bad of [null, {}, { ...saved, ratio: "x" }, { ...saved, corners: [null, 1, 2, 3] }, { ...saved, corners: [...skewed].reverse() }])
+    assert.equal(parseEditParams(bad), null);
 });

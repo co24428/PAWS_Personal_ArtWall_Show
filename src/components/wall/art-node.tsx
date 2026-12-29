@@ -3,6 +3,7 @@
 import Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Group, Image as KonvaImage, Rect } from "react-konva";
+import { imageSrc } from "@/lib/image-src";
 import type { ArtworkThumb, WallItem } from "@/lib/types";
 
 const THUMB_SIDE = 640;
@@ -30,7 +31,7 @@ export function ArtNode({ item, artwork, pixelScale, onSelect, onDrop, onTransfo
   const long = Math.max(1, artwork.imgHeight / artwork.imgWidth) * item.width * pixelScale;
   const [large, setLarge] = useState(false);
   if (!large && long > THUMB_SIDE * 1.2) setLarge(true);
-  const image = useImage(`/img/${artwork.id}/${large ? "image" : "thumb"}`);
+  const image = useImage(imageSrc(artwork, large ? "image" : "thumb"));
 
   const width = item.width;
   const height = (width * artwork.imgHeight) / artwork.imgWidth;

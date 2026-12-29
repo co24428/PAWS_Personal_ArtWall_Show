@@ -12,6 +12,8 @@ export type Artwork = {
   widthMm: number | null;
   heightMm: number | null;
   isPublic: boolean;
+  /** 다시 편집할 때마다 바뀌는 이미지 버전 */
+  rev: string | null;
   imgWidth: number;
   imgHeight: number;
   border: Border;
@@ -20,7 +22,7 @@ export type Artwork = {
 };
 
 /** 목록과 아트월에 필요한 만큼만 */
-export type ArtworkThumb = Pick<Artwork, "id" | "title" | "isPublic" | "imgWidth" | "imgHeight" | "border">;
+export type ArtworkThumb = Pick<Artwork, "id" | "title" | "isPublic" | "rev" | "imgWidth" | "imgHeight" | "border">;
 
 export type ArtworkPage = { items: ArtworkThumb[]; nextCursor: string | null };
 

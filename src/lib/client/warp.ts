@@ -1,7 +1,4 @@
-import { homography, type Corners } from "../crop";
-
-export type Filters = { brightness: number; contrast: number; saturation: number; sharpness: number; warmth: number };
-export const NO_FILTERS: Filters = { brightness: 0, contrast: 0, saturation: 0, sharpness: 0, warmth: 0 };
+import { homography, type Corners, type Filters } from "../crop";
 
 const VERTEX = `#version 300 es
 in vec2 pos; out vec2 uv;

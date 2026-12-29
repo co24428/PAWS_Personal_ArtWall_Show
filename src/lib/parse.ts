@@ -1,5 +1,5 @@
 import { isMedium, isSize, isSubject, NO_CATEGORIES, cleanCategories, SIZES } from "./catalog.ts";
-import type { ArtworkInfo, LibraryInput, Wall, WallItem } from "./types.ts";
+import type { ArtworkInfo, Border, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
 
@@ -14,7 +14,7 @@ const text = (v: unknown) => (typeof v === "string" ? v.normalize("NFC").replace
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
 export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string } {
-  if (!isRecord(v) || !isRecord(v.border)) return { error: "잘못된 요청이에요." };
+  if (!isRecord(v)) return { error: "잘못된 요청이에요." };
   const title = text(v.title);
   const description = text(v.description);
   if ([...title].length > 60) return { error: "제목은 60자까지 쓸 수 있어요." };
@@ -33,15 +33,18 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
     [widthMm, heightMm] = SIZES[v.sizeType].mm;
   }
 
-  const { color, width } = v.border;
-  if (typeof color !== "string" || !COLOR.test(color) || !inRange(width, 0, 10)) return { error: "테두리 값을 확인해 주세요." };
+  const border = parseBorder(v.border);
+  if (!border) return { error: "테두리 값을 확인해 주세요." };
   return {
     info: {
       title, description, subjects: [...new Set(v.subjects)], media: [...new Set(v.media)], sizeType: v.sizeType,
-      widthMm, heightMm, isPublic: v.isPublic !== false, border: { color, width },
+      widthMm, heightMm, isPublic: v.isPublic !== false, border,
     },
   };
 }
+
+export const parseBorder = (v: unknown): Border | null =>
+  isRecord(v) && typeof v.color === "string" && COLOR.test(v.color) && inRange(v.width, 0, 10) ? { color: v.color, width: v.width } : null;
 
 /** 극단적인 비율이 다른 사람의 화면을 깨뜨리지 않게 막는다. */
 export function isImageSize(w: unknown, h: unknown) {

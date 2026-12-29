@@ -7,11 +7,11 @@ import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { db } from "@/lib/db";
 import { requireEnv } from "@/lib/env";
-import { isImageSize, isUuid, parseInfo, parseLibrary } from "@/lib/parse";
+import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
 import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
 import { addToMatchingLibraries, matchingLibraries, saveLibrary as storeLibrary } from "@/lib/libraries";
-import type { ArtworkInfo, LibraryInput } from "@/lib/types";
+import type { ArtworkInfo, Border, LibraryInput } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
 } from "@/lib/validation";
@@ -126,13 +126,15 @@ export type NewArtwork = {
   id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object;
 };
 
+const isEditParams = (v: unknown) => typeof v === "object" && v !== null && JSON.stringify(v).length <= 2000;
+
 /** 이미지 3개를 먼저 /api/uploads로 올린 뒤 호출한다. */
 export async function createArtwork(input: NewArtwork): Promise<{ error?: string }> {
   const user = await requireUser();
   const parsed = parseInfo(input?.info);
   if ("error" in parsed) return parsed;
   const { id, imgWidth, imgHeight, editParams } = input;
-  if (!isUuid(id) || !isImageSize(imgWidth, imgHeight) || JSON.stringify(editParams ?? null).length > 2000) {
+  if (!isUuid(id) || !isImageSize(imgWidth, imgHeight) || !isEditParams(editParams)) {
     return { error: "잘못된 요청이에요." };
   }
   const uploaded = await Promise.all(IMAGE_KINDS.map((kind) => storage().exists(imagePath(user.id, id, kind))));
@@ -168,14 +170,53 @@ export async function updateArtwork(id: string, input: ArtworkInfo): Promise<{ e
   return {};
 }
 
+export type Reedit = { rev: string; imgWidth: number; imgHeight: number; editParams: object; border: Border };
+
+/** 새 이미지 2개를 /api/uploads에 rev로 올린 뒤 호출한다. 원본은 그대로 둔다. */
+export async function reeditArtwork(id: string, input: Reedit): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const border = parseBorder(input?.border);
+  if (!border || !isUuid(id) || !isUuid(input.rev) || !isImageSize(input.imgWidth, input.imgHeight) || !isEditParams(input.editParams)) {
+    return { error: "잘못된 요청이에요." };
+  }
+  const { rev, imgWidth, imgHeight, editParams } = input;
+  const kinds = ["image", "thumb"] as const;
+  const uploaded = await Promise.all(kinds.map((kind) => storage().exists(imagePath(user.id, id, kind, rev))));
+  if (uploaded.includes(false)) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
+
+  const before = await db().begin(async (sql) => {
+    const [old] = await sql<{ rev: string | null; ratio: number }[]>`
+      select image_rev as "rev", img_height::float8 / img_width as ratio
+      from artworks where id = ${id} and user_id = ${user.id} for update`;
+    if (!old || old.rev === rev) return old;
+    await sql`
+      update artworks set image_rev = ${rev}, img_width = ${imgWidth}, img_height = ${imgHeight},
+        border_color = ${border.color}, border_width = ${border.width}, edit_params = ${sql.json(editParams as postgres.JSONValue)}
+      where id = ${id}`;
+    // 벽에 걸린 그림은 긴 변의 길이를 지킨다. 격자에 맞춘 그림이 새 비율로도 칸에 꼭 맞는다.
+    const scale = Math.max(1, old.ratio) / Math.max(1, imgHeight / imgWidth);
+    await sql`update wall_items set width = width * ${scale}::float8 where artwork_id = ${id}`;
+    return old;
+  });
+  if (!before) return { error: "수정할 그림을 찾을 수 없어요." };
+  if (before.rev !== rev) {
+    await storage()
+      .remove(kinds.map((kind) => imagePath(user.id, id, kind, before.rev)))
+      .catch((e) => console.error("이전 이미지 정리 실패", id, e));
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function deleteArtwork(id: string): Promise<{ error?: string }> {
   const user = await requireUser();
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const deleted = await db()`delete from artworks where id = ${id} and user_id = ${user.id}`;
-  if (!deleted.count) return { error: "삭제할 그림을 찾을 수 없어요." };
+  const [deleted] = await db()<{ rev: string | null }[]>`
+    delete from artworks where id = ${id} and user_id = ${user.id} returning image_rev as "rev"`;
+  if (!deleted) return { error: "삭제할 그림을 찾을 수 없어요." };
   // 기록이 지워지면 이미지에는 더 이상 접근할 수 없으므로, 파일 정리에 실패해도 삭제는 성공이다
   await storage()
-    .remove(IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind)))
+    .remove(IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind, deleted.rev)))
     .catch((e) => console.error("이미지 파일 정리 실패", id, e));
   revalidatePath("/", "layout");
   return {};

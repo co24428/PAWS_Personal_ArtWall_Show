@@ -61,8 +61,9 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
             {!artwork.isPublic && " · 비공개"}
           </p>
           {artwork.isMine && (
-            <div className="mt-6 flex gap-2">
-              <Link href={`/a/${artwork.id}/edit`} transitionTypes={["push"]} className="btn-quiet">수정</Link>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link href={`/a/${artwork.id}/reedit`} transitionTypes={["push"]} className="btn-quiet">다시 편집</Link>
+              <Link href={`/a/${artwork.id}/edit`} transitionTypes={["push"]} className="btn-quiet">정보 수정</Link>
               <DeleteButton
                 action={deleteArtwork.bind(null, artwork.id)} backTo="/me"
                 title="이 그림을 삭제할까요?" body="아트월과 라이브러리에서도 사라지고, 되돌릴 수 없어요."

@@ -21,7 +21,7 @@ function filterSql({ subjects, media, sizes }: Categories) {
 }
 
 const thumbColumns = () => db()`
-  a.id, a.title, a.is_public as "isPublic", a.img_width as "imgWidth", a.img_height as "imgHeight",
+  a.id, a.title, a.is_public as "isPublic", a.image_rev as "rev", a.img_width as "imgWidth", a.img_height as "imgHeight",
   json_build_object('color', a.border_color, 'width', a.border_width) as border`;
 
 export async function listArtworks(
@@ -47,7 +47,7 @@ export async function listArtworks(
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   return {
-    items: page.map(({ id, title, isPublic, imgWidth, imgHeight, border }) => ({ id, title, isPublic, imgWidth, imgHeight, border })),
+    items: page.map(({ id, title, isPublic, rev, imgWidth, imgHeight, border }) => ({ id, title, isPublic, rev, imgWidth, imgHeight, border })),
     nextCursor: rows.length > PAGE_SIZE && last ? `${last.micros}_${last.id}` : null,
   };
 }
@@ -96,4 +96,11 @@ export async function searchUsers(query: string): Promise<Uploader[]> {
     select public_id as "publicId", nickname from users
     where starts_with(public_id, ${q}) or strpos(lower(nickname), ${q}) > 0
     order by public_id = ${q} desc, public_id limit 20`;
+}
+
+/** 다시 편집할 때 쓸 저장된 편집값. 내 그림만 읽을 수 있다. */
+export async function findEditParams(userId: string, id: string): Promise<unknown> {
+  const [row] = await db()<{ params: unknown }[]>`
+    select edit_params as params from artworks where id = ${id} and user_id = ${userId}`;
+  return row?.params;
 }

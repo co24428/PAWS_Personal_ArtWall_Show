@@ -76,3 +76,23 @@ export function homography([p0, p1, p2, p3]: Corners): number[] {
     p0.x, p0.y, 1,
   ];
 }
+
+export type Filters = { brightness: number; contrast: number; saturation: number; sharpness: number; warmth: number };
+export const NO_FILTERS: Filters = { brightness: 0, contrast: 0, saturation: 0, sharpness: 0, warmth: 0 };
+
+/** 원본에서 완성본을 다시 만들 수 있는 값. 그림과 함께 저장한다. */
+export type EditParams = { corners: Corners; ratio: CropRatio; turns: number; filters: Filters };
+
+/** 저장된 편집값을 읽는다. 알아볼 수 없으면 null. */
+export function parseEditParams(v: unknown): EditParams | null {
+  const p = v as Partial<EditParams> | null | undefined;
+  const unit = (n: unknown) => typeof n === "number" && n >= 0 && n <= 1;
+  if (!Array.isArray(p?.corners) || p.corners.length !== 4 || !p.corners.every((c) => unit(c?.x) && unit(c?.y)) || !isValid(p.corners)) return null;
+  if (!["square", "auto", "postcard"].includes(p.ratio as string)) return null;
+  const filters = { ...NO_FILTERS };
+  for (const key of Object.keys(filters) as (keyof Filters)[]) {
+    const value = p.filters?.[key];
+    if (typeof value === "number" && Math.abs(value) <= 100) filters[key] = value;
+  }
+  return { corners: p.corners, ratio: p.ratio!, turns: Number.isInteger(p.turns) ? p.turns! % 4 : 0, filters };
+}

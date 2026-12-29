@@ -8,7 +8,7 @@ const categories = () => db()`
   json_build_object('subjects', l.subjects, 'media', l.media, 'sizes', l.sizes) as categories`;
 
 const thumb = () => db()`json_build_object('id', a.id, 'title', a.title, 'isPublic', a.is_public,
-  'imgWidth', a.img_width, 'imgHeight', a.img_height,
+  'rev', a.image_rev, 'imgWidth', a.img_width, 'imgHeight', a.img_height,
   'border', json_build_object('color', a.border_color, 'width', a.border_width))`;
 
 /** 그림 a가 라이브러리 l의 카테고리에 맞는지(catalog.ts의 matchesCategories와 같은 규칙). 자유 라이브러리는 항상 참. */

@@ -12,12 +12,12 @@ export async function GET(_: Request, { params }: RouteContext<"/img/[id]/[kind]
   const { id, kind } = await params;
   if (!isUuid(id) || !isImageKind(kind)) return notFound();
 
-  const [artwork] = await db()<{ userId: string; isPublic: boolean }[]>`
-    select user_id as "userId", is_public as "isPublic" from artworks where id = ${id}`;
+  const [artwork] = await db()<{ userId: string; isPublic: boolean; rev: string | null }[]>`
+    select user_id as "userId", is_public as "isPublic", image_rev as "rev" from artworks where id = ${id}`;
   if (!artwork) return notFound();
   if (artwork.userId !== user.id && (!artwork.isPublic || kind === "original")) return notFound();
 
-  const body = await storage().get(imagePath(artwork.userId, id, kind));
+  const body = await storage().get(imagePath(artwork.userId, id, kind, artwork.rev));
   if (!body) return notFound();
   return new Response(body, {
     headers: {

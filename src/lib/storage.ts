@@ -6,7 +6,9 @@ export const IMAGE_KINDS = ["original", "image", "thumb"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 export const isImageKind = (v: string): v is ImageKind => (IMAGE_KINDS as readonly string[]).includes(v);
 
-export const imagePath = (userId: string, artworkId: string, kind: ImageKind) => `${userId}/${artworkId}/${kind}.jpg`;
+/** rev는 다시 편집한 버전. 원본은 바뀌지 않으므로 버전이 없다. */
+export const imagePath = (userId: string, artworkId: string, kind: ImageKind, rev: string | null = null) =>
+  `${userId}/${artworkId}/${kind}${rev && kind !== "original" ? `-${rev}` : ""}.jpg`;
 
 interface Storage {
   put(key: string, data: Uint8Array<ArrayBuffer>): Promise<void>;

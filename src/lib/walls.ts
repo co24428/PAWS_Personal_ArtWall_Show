@@ -19,7 +19,7 @@ export async function findWall(
   const rows = await sql<(WallItem & { artwork: ArtworkThumb })[]>`
     select i.artwork_id as "artworkId", i.x, i.y, i.width, i.rotation,
       json_build_object('id', a.id, 'title', a.title, 'isPublic', a.is_public,
-        'imgWidth', a.img_width, 'imgHeight', a.img_height,
+        'rev', a.image_rev, 'imgWidth', a.img_width, 'imgHeight', a.img_height,
         'border', json_build_object('color', a.border_color, 'width', a.border_width)) as artwork
     from wall_items i join artworks a on a.id = i.artwork_id
     where i.wall_id = ${id} and (a.is_public or a.user_id = ${viewerId})

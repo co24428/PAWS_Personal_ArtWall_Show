@@ -97,7 +97,7 @@
 **저장 후**
 - P0: 내 그림 최상단에 표시, 정보 수정과 삭제
 - **[제안]** P0: 크롭 전 원본과 편집값을 함께 보관
-- P1: 보관한 원본으로 크롭·보정 다시 하기
+- P0: 보관한 원본으로 크롭·보정·테두리 다시 하기. 항상 원본에서 새로 만들어 여러 번 고쳐도 화질이 유지됨. 아트월에서는 긴 변의 길이를 지켜 새 비율로 바뀜
 - P0: 사진에 포함된 촬영 위치 정보는 업로드 전에 제거
 
 ### 3.3 전시 (아트월)
@@ -181,7 +181,7 @@ users          id, code_hash, public_id(고유), nickname, bio, link, created_at
 sessions       token_hash, user_id, expires_at
 entry_attempts ip_hash, created_at           ← 코드 추측 제한
 artworks       id, user_id, title, description, subjects[], media[],
-               size_type, width_mm, height_mm, is_public, img_width, img_height,
+               size_type, width_mm, height_mm, is_public, img_width, img_height, image_rev,
                border_color, border_width, edit_params(꼭짓점·비율·회전·보정값),
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at

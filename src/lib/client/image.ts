@@ -44,7 +44,7 @@ export async function encode(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** 사진을 읽어 다시 그린다. 이 과정에서 촬영 위치를 포함한 사진 정보가 모두 빠진다. */
-export async function loadSource(file: File): Promise<Source> {
+export async function loadSource(file: Blob): Promise<Source> {
   let img: HTMLImageElement;
   try {
     img = await decode(file);
