@@ -2,7 +2,7 @@ import "server-only";
 import { isMedium, isSize, isSubject, type Medium, type SizeType, type Subject } from "./catalog";
 import { db } from "./db";
 import { isUuid } from "./parse";
-import type { Artwork, ArtworkPage, ArtworkThumb } from "./types";
+import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork } from "./types";
 
 const PAGE_SIZE = 24;
 
@@ -58,10 +58,10 @@ export async function listArtworks(
   };
 }
 
-/** 내 그림 전체. 아트월 편집기의 서랍에 쓴다. */
-export async function listAllMine(userId: string): Promise<ArtworkThumb[]> {
-  return db()<ArtworkThumb[]>`
-    select ${thumbColumns()} from artworks a where a.user_id = ${userId}
+/** 내 그림 전체. 아트월 편집기의 서랍과 라이브러리 고르기에 쓴다. */
+export async function listAllMine(userId: string): Promise<MyArtwork[]> {
+  return db()<MyArtwork[]>`
+    select ${thumbColumns()}, a.subject, a.media, a.size_type as "sizeType" from artworks a where a.user_id = ${userId}
     order by a.created_at desc, a.id desc`;
 }
 

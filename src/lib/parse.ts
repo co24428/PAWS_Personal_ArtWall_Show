@@ -1,5 +1,5 @@
-import { isMedium, isSize, isSubject, SIZES } from "./catalog.ts";
-import type { ArtworkInfo, Wall, WallItem } from "./types.ts";
+import { isMedium, isSize, isSubject, parseCategory, SIZES } from "./catalog.ts";
+import type { ArtworkInfo, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
 
@@ -66,4 +66,16 @@ export function parseWall(v: unknown): Wall | null {
     items.push({ artworkId: item.artworkId, x: item.x, y: item.y, width: item.width, rotation: item.rotation });
   }
   return { width, height, background, mode, gridCols, gridMargin, items };
+}
+
+export function parseLibrary(v: unknown): { library: LibraryInput } | { error: string } {
+  if (!isRecord(v)) return { error: "잘못된 요청이에요." };
+  const title = text(v.title);
+  if (!title) return { error: "이름을 입력해 주세요." };
+  if ([...title].length > 40) return { error: "이름은 40자까지 쓸 수 있어요." };
+  const category = isRecord(v.category) ? parseCategory(v.category.group, v.category.value) : null;
+  if (v.category != null && !category) return { error: "카테고리를 다시 골라 주세요." };
+  if (!Array.isArray(v.artworkIds) || v.artworkIds.length > 5000 || !v.artworkIds.every(isUuid)) return { error: "잘못된 요청이에요." };
+  if (!v.artworkIds.length) return { error: "그림을 한 장 이상 골라 주세요." };
+  return { library: { title, category, isPublic: v.isPublic !== false, artworkIds: v.artworkIds } };
 }

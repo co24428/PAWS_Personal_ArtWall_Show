@@ -26,3 +26,29 @@ export const isMedium = (v: unknown): v is Medium => typeof v === "string" && Ob
 export const isSize = (v: unknown): v is SizeType => typeof v === "string" && Object.hasOwn(SIZES, v);
 
 export const entries = <K extends string, V>(o: Readonly<Record<K, V>>) => Object.entries(o) as [K, V][];
+
+export const CATEGORY_GROUPS = [
+  { key: "subject", label: "대상", options: entries(SUBJECTS) },
+  { key: "medium", label: "재료", options: entries(MEDIA) },
+  { key: "size", label: "크기", options: entries(SIZES).map(([k, v]) => [k, v.label] as const) },
+] as const;
+
+export type Category =
+  | { group: "subject"; value: Subject }
+  | { group: "medium"; value: Medium }
+  | { group: "size"; value: SizeType };
+
+export function parseCategory(group: unknown, value: unknown): Category | null {
+  if (group === "subject" && isSubject(value)) return { group, value };
+  if (group === "medium" && isMedium(value)) return { group, value };
+  if (group === "size" && isSize(value)) return { group, value };
+  return null;
+}
+
+export const categoryName = ({ group, value }: Category) =>
+  group === "subject" ? SUBJECTS[value] : group === "medium" ? MEDIA[value] : SIZES[value].label;
+
+type Categorized = { subject: Subject; media: Medium[]; sizeType: SizeType | null };
+
+export const isInCategory = (artwork: Categorized, { group, value }: Category) =>
+  group === "subject" ? artwork.subject === value : group === "medium" ? artwork.media.includes(value) : artwork.sizeType === value;

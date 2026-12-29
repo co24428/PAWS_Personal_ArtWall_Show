@@ -3,15 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import type { ArtworkFilter } from "@/lib/artworks";
-import { entries, MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
+import { CATEGORY_GROUPS } from "@/lib/catalog";
 import { STILL } from "@/lib/transitions";
 import { Chip } from "./info-fields";
-
-const GROUPS = [
-  { key: "subject", label: "대상", options: entries(SUBJECTS) },
-  { key: "medium", label: "재료", options: entries(MEDIA) },
-  { key: "size", label: "크기", options: entries(SIZES).map(([k, v]) => [k, v.label] as const) },
-] as const;
 
 export function ExploreFilters({ filter }: { filter: ArtworkFilter }) {
   const router = useRouter();
@@ -29,7 +23,7 @@ export function ExploreFilters({ filter }: { filter: ArtworkFilter }) {
 
   return (
     <div className="my-5 space-y-2" aria-busy={pending}>
-      {GROUPS.map(({ key, label, options }) => (
+      {CATEGORY_GROUPS.map(({ key, label, options }) => (
         <div key={key} role="group" aria-label={label} className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <span className="w-9 shrink-0 text-sm text-muted">{label}</span>
           {options.map(([value, name]) => {

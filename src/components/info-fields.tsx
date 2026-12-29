@@ -4,9 +4,9 @@ import { entries, MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
 import type { ArtworkInfo } from "@/lib/types";
 import { Switch } from "./switch";
 
-export function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+export function Chip({ active, onClick, disabled, children }: { active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`press min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${active ? "bg-accent text-white" : "bg-fill text-ink"}`}>
+    <button type="button" aria-pressed={active} onClick={onClick} disabled={disabled} className={`press disabled:opacity-35 min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${active ? "bg-accent text-white" : "bg-fill text-ink"}`}>
       {children}
     </button>
   );

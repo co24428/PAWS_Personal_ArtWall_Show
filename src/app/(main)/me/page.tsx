@@ -2,19 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { ArtworkGrid } from "@/components/artwork-grid";
+import { LibraryList } from "@/components/library-list";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
 import { ProfileHeader } from "@/components/profile-header";
+import { ProfileTabs } from "@/components/profile-tabs";
 import { countArtworks, listArtworks } from "@/lib/artworks";
+import { listLibraries } from "@/lib/libraries";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "내 그림" };
 
 export default async function MyPage() {
   const user = await requireUser();
-  const [page, count] = await Promise.all([
+  const [page, count, libraries] = await Promise.all([
     listArtworks(user.id, { ownerPublicId: user.publicId }),
     countArtworks(user.id, user.publicId),
+    listLibraries(user.id, user.publicId),
   ]);
   return (
     <PageTransition>
@@ -29,13 +33,21 @@ export default async function MyPage() {
           </>
         }
       />
-      {page.items.length ? (
-        <ArtworkGrid initial={page} query={`user=${user.publicId}`} />
-      ) : (
-        <Notice title="아직 올린 그림이 없어요">
-          <Link href="/upload" className="btn-primary mt-4">첫 그림 올리기</Link>
-        </Notice>
-      )}
+      <ProfileTabs
+        tabs={[
+          {
+            key: "artworks", label: "그림",
+            content: page.items.length ? (
+              <ArtworkGrid initial={page} query={`user=${user.publicId}`} />
+            ) : (
+              <Notice title="아직 올린 그림이 없어요">
+                <Link href="/upload" className="btn-primary mt-4">첫 그림 올리기</Link>
+              </Notice>
+            ),
+          },
+          { key: "libraries", label: "라이브러리", content: <LibraryList libraries={libraries} canCreate /> },
+        ]}
+      />
     </PageTransition>
   );
 }

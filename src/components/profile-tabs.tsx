@@ -1,16 +1,26 @@
 "use client";
 
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Segmented } from "./segmented";
 
-export function ProfileTabs({ artworks, wall }: { artworks: ReactNode; wall: ReactNode }) {
-  const [tab, setTab] = useState<"artworks" | "wall">("artworks");
+/** 고른 탭을 주소에 남겨, 안쪽 화면을 보고 돌아와도 같은 탭이 열린다. */
+export function ProfileTabs({ tabs }: { tabs: { key: string; label: string; content: ReactNode }[] }) {
+  const pathname = usePathname();
+  const requested = useSearchParams().get("tab");
+  const [tab, setTab] = useState(() => (tabs.some((t) => t.key === requested) ? requested! : tabs[0].key));
   return (
     <>
-      <div className="mx-auto mb-5 max-w-64">
-        <Segmented label="보기" value={tab} onChange={setTab} options={[["artworks", "그림"], ["wall", "전시"]]} />
+      <div className="mx-auto mb-5 max-w-80">
+        <Segmented
+          label="보기" value={tab} options={tabs.map((t) => [t.key, t.label] as const)}
+          onChange={(next) => {
+            setTab(next);
+            window.history.replaceState(null, "", next === tabs[0].key ? pathname : `${pathname}?tab=${next}`);
+          }}
+        />
       </div>
-      {tab === "artworks" ? artworks : wall}
+      {tabs.find((t) => t.key === tab)?.content}
     </>
   );
 }

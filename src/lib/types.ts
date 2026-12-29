@@ -1,4 +1,4 @@
-import type { Medium, SizeType, Subject } from "./catalog";
+import type { Category, Medium, SizeType, Subject } from "./catalog";
 
 export type Border = { color: string; width: number };
 
@@ -42,3 +42,11 @@ export type Wall = {
   /** 배열 순서가 레이어 순서. 뒤에 있을수록 위에 보인다. */
   items: WallItem[];
 };
+
+/** 고르기 화면에서 카테고리로 거를 수 있는 내 그림 */
+export type MyArtwork = ArtworkThumb & Pick<Artwork, "subject" | "media" | "sizeType">;
+
+type LibraryBase = { id: string; title: string; isPublic: boolean; /** null이면 자유 */ category: Category | null };
+export type LibraryCard = LibraryBase & { count: number; covers: ArtworkThumb[] };
+export type Library = LibraryBase & { owner: Artwork["owner"]; isMine: boolean; artworks: ArtworkThumb[] };
+export type LibraryInput = Pick<LibraryBase, "title" | "isPublic" | "category"> & { artworkIds: string[] };

@@ -37,7 +37,8 @@
 | **＋ 업로드** | 선택 → 크롭 → 보정 → 정보 입력 |
 | 전시 | 내 아트월 보기와 편집 |
 | 그림 상세 | 큰 이미지, 제목·설명, 카테고리, 작성자 |
-| 유저 페이지 | 그 유저의 `그림` / `전시` 탭 (읽기 전용) |
+| 라이브러리 | 내 그림을 카테고리별 또는 자유롭게 묶어 보기 |
+| 유저 페이지 | 그 유저의 `그림` / `라이브러리` / `전시` 탭 (읽기 전용) |
 
 **인터랙션**
 - 버튼: 누르면 살짝 작아지고 떼면 스프링으로 복귀
@@ -125,12 +126,25 @@
 - 비공개로 바꾼 그림은 다른 사람이 보는 벽에서 숨김
 - 다른 기기에서는 배치가 재정렬되지 않고 벽 전체가 비율대로 축소·확대됨
 
-### 3.4 유저 검색
+### 3.4 라이브러리
+
+내 그림을 골라 담는 묶음. 내 그림과 유저 페이지의 `라이브러리` 탭에서 봅니다.
+
+- 만들 때 종류를 먼저 선택
+  - **카테고리별**: 대상·재료·크기 중 하나를 고르면 그 카테고리의 그림만 표시되고, 그중에서 담음
+  - **자유**: 내 그림이 모두 표시되고, 원하는 것을 담음
+- 이름(비우면 카테고리 이름), 공개 여부, 담긴 그림을 나중에 수정 가능. 종류는 만들 때만 정함
+- 새로 올린 그림은 자동으로 담기지 않음
+- 그림의 분류를 고쳐 카테고리와 맞지 않게 되면 카테고리별 라이브러리에서 빠짐
+- 비공개 라이브러리와 비공개 그림은 다른 사람에게 보이지 않음
+- 라이브러리를 삭제해도 그림은 남음
+
+### 3.5 유저 검색
 
 - P0: 공개 ID 앞부분 또는 닉네임 일부로 검색
 - P0: 유저 페이지에서 공개 그림과 아트월 감상
 
-### 3.5 그림 검색
+### 3.6 그림 검색
 
 - P0: 전체 공개 그림을 대상·재료·크기로 필터링, 최신순, 스크롤 시 이어서 로딩
 - P0: 같은 분류 안의 복수 선택은 "또는", 다른 분류끼리는 "그리고"
@@ -169,6 +183,8 @@ artworks       id, user_id, title, description, subject, media[],
                size_type, width_mm, height_mm, is_public, img_width, img_height,
                border_color, border_width, edit_params(꼭짓점·비율·회전·보정값),
                created_at
+libraries      id, user_id, title, category_group, category_value, is_public, created_at
+library_items  library_id, artwork_id
 walls          id, user_id, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at
 wall_items     wall_id, artwork_id, x, y, width, rotation, z_index

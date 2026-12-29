@@ -7,10 +7,11 @@ import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { db } from "@/lib/db";
 import { requireEnv } from "@/lib/env";
-import { isImageSize, isUuid, parseInfo } from "@/lib/parse";
+import { isImageSize, isUuid, parseInfo, parseLibrary } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
 import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
-import type { ArtworkInfo } from "@/lib/types";
+import { saveLibrary as storeLibrary } from "@/lib/libraries";
+import type { ArtworkInfo, LibraryInput } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
 } from "@/lib/validation";
@@ -170,6 +171,26 @@ export async function deleteArtwork(id: string): Promise<{ error?: string }> {
   await storage()
     .remove(IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind)))
     .catch((e) => console.error("이미지 파일 정리 실패", id, e));
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function saveLibrary(id: string | null, input: LibraryInput): Promise<{ id: string } | { error: string }> {
+  const user = await requireUser();
+  const parsed = parseLibrary(input);
+  if ("error" in parsed) return parsed;
+  if (id !== null && !isUuid(id)) return { error: "잘못된 요청이에요." };
+  const saved = await storeLibrary(user.id, id, parsed.library);
+  if (!saved) return { error: "수정할 라이브러리를 찾을 수 없어요." };
+  revalidatePath("/", "layout");
+  return { id: saved };
+}
+
+export async function deleteLibrary(id: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (!isUuid(id)) return { error: "잘못된 요청이에요." };
+  const deleted = await db()`delete from libraries where id = ${id} and user_id = ${user.id}`;
+  if (!deleted.count) return { error: "삭제할 라이브러리를 찾을 수 없어요." };
   revalidatePath("/", "layout");
   return {};
 }

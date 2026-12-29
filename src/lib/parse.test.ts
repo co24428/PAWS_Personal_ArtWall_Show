@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isImageSize, parseInfo, parseWall } from "./parse.ts";
+import { isInCategory, parseCategory } from "./catalog.ts";
+import { isImageSize, parseInfo, parseLibrary, parseWall } from "./parse.ts";
 import { parseLink, publicIdError } from "./validation.ts";
 import { emptyWall } from "./wall-layout.ts";
 
@@ -47,4 +48,20 @@ test("프로필 링크는 http(s)만 허용한다", () => {
 test("공개 ID 형식", () => {
   assert.equal(publicIdError("my_art1"), undefined);
   for (const bad of ["ab", "한글아이디", "a-b-c", "a".repeat(21)]) assert.ok(publicIdError(bad));
+});
+
+test("라이브러리 검사", () => {
+  const base = { title: " 펜 ", category: { group: "medium", value: "pen" }, isPublic: true, artworkIds: [id] };
+  const r = parseLibrary(base);
+  assert.ok("library" in r && r.library.title === "펜");
+  assert.ok("library" in parseLibrary({ ...base, category: null }));
+  for (const bad of [{ title: " " }, { title: "가".repeat(41) }, { artworkIds: [] }, { artworkIds: ["x"] }, { category: { group: "subject", value: "pen" } }, { category: "pen" }])
+    assert.ok("error" in parseLibrary({ ...base, ...bad }), JSON.stringify(bad));
+});
+
+test("카테고리에 맞는 그림만 고른다", () => {
+  const art = { subject: "urban", media: ["pen", "watercolor"], sizeType: null } as const;
+  const matches = (group: string, value: string) => isInCategory({ ...art, media: [...art.media] }, parseCategory(group, value)!);
+  assert.ok(matches("subject", "urban") && matches("medium", "watercolor"));
+  assert.ok(!matches("subject", "person") && !matches("medium", "pencil") && !matches("size", "a5"));
 });

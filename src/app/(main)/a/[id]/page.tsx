@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, ViewTransition } from "react";
+import { deleteArtwork } from "@/app/actions";
 import { ArtImage } from "@/components/art-image";
 import { BackButton } from "@/components/back-button";
 import { Avatar } from "@/components/avatar";
-import { DeleteArtwork } from "@/components/delete-artwork";
+import { DeleteButton } from "@/components/delete-button";
 import { PageTransition } from "@/components/page-transition";
 import { findArtwork } from "@/lib/artworks";
 import { MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
@@ -62,7 +63,10 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
           {artwork.isMine && (
             <div className="mt-6 flex gap-2">
               <Link href={`/a/${artwork.id}/edit`} transitionTypes={["push"]} className="btn-quiet">수정</Link>
-              <DeleteArtwork id={artwork.id} />
+              <DeleteButton
+                action={deleteArtwork.bind(null, artwork.id)} backTo="/me"
+                title="이 그림을 삭제할까요?" body="아트월과 라이브러리에서도 사라지고, 되돌릴 수 없어요."
+              />
             </div>
           )}
         </div>
