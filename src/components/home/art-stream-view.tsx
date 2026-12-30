@@ -10,12 +10,16 @@ import { ArtViewer } from "./art-viewer";
 import { FilterSheet } from "./filter-sheet";
 
 const THUMB_SIDE = 640;
+const SPEED_KEY = "paws:stream-speed";
+/** 막대 위치(-100~100)를 초당 픽셀로. 가운데가 기본이고 양 끝은 4배 느리거나 빠르다. 일정하게 느껴지도록 배수로 바뀐다. */
+const pixelsPerSecond = (dial: number) => 38 * 4 ** (dial / 100);
 const EMPTY = { columns: [], status: "loading" as const };
 
 export function ArtStreamView() {
   const [stream] = useState(() => new ArtStream());
   const { columns, status } = useSyncExternalStore(stream.subscribe, stream.getSnapshot, () => EMPTY);
   const [paused, setPaused] = useState(false);
+  const [dial, setDial] = useState(0);
   const [filter, setFilter] = useState<Categories>(NO_CATEGORIES);
   const [filtering, setFiltering] = useState(false);
   const [opened, setOpened] = useState<{ item: StreamItem; origin: HTMLElement } | null>(null);
@@ -39,10 +43,26 @@ export function ArtStreamView() {
     return () => observer.disconnect();
   }, [stream]);
 
-  // 동작 줄이기를 켠 사람에게는 멈춘 채로 시작한다
+  // 지난번 속도를 되살리고, 동작 줄이기를 켠 사람에게는 멈춘 채로 시작한다
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(() => setPaused(true));
+    const frame = requestAnimationFrame(() => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+      try {
+        const saved = Number(localStorage.getItem(SPEED_KEY));
+        if (Math.abs(saved) <= 100) setDial(saved);
+      } catch {} // 저장소를 막아 둔 브라우저에서는 기본 속도로 시작한다
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
+
+  const changeSpeed = (next: number) => {
+    // 가운데 근처에서는 기본 속도에 딱 맞춘다
+    const value = Math.abs(next) < 6 ? 0 : next;
+    setDial(value);
+    try {
+      localStorage.setItem(SPEED_KEY, String(value));
+    } catch {}
+  };
 
   const playing = !paused && !opened && !filtering && !focused && !dragging;
   useEffect(() => {
@@ -50,13 +70,13 @@ export function ArtStreamView() {
     let frame = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      stream.tick((now - last) / 1000);
+      stream.tick((now - last) / 1000, pixelsPerSecond(dial));
       last = now;
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [stream, playing]);
+  }, [stream, playing, dial]);
 
   // 손으로 끌어 넘기기. 조금이라도 끌었으면 그림을 연 것으로 보지 않는다.
   // 손가락이 그림 밖으로 나가도 이어지도록 window에서 따라간다.
@@ -137,7 +157,18 @@ export function ArtStreamView() {
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center justify-center gap-3 pb-5 md:pb-8">
+      <div className="mx-auto flex w-full max-w-sm shrink-0 items-center gap-3 px-6 text-sm text-muted">
+        <span aria-hidden>느리게</span>
+        <div className="relative flex-1">
+          <span aria-hidden className="absolute top-1/2 left-1/2 h-3 w-0.5 -translate-1/2 rounded-full bg-line" />
+          <input
+            type="range" aria-label="흐르는 속도" min={-100} max={100} step={1} value={dial} className="relative block touch-none!"
+            aria-valuetext={`기본의 ${(pixelsPerSecond(dial) / pixelsPerSecond(0)).toFixed(1)}배`} onChange={(e) => changeSpeed(Number(e.target.value))}
+          />
+        </div>
+        <span aria-hidden>빠르게</span>
+      </div>
+      <div className="flex shrink-0 items-center justify-center gap-3 pt-1 pb-5 md:pb-8">
         <button className={count ? "btn-primary" : "btn-quiet"} onClick={() => setFiltering(true)} aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" /></svg>
           필터{count > 0 && <span className="tabular-nums">{count}</span>}

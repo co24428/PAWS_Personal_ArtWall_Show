@@ -1,7 +1,6 @@
 import { avoidRepeat, gapOf, shuffle, takeColumn, type Column, type View } from "../stream";
 import type { StreamBatch, StreamItem } from "../types";
 
-const SPEED = 38; // 초당 픽셀
 const AHEAD = 1.6; // 화면 폭의 몇 배만큼 미리 걸어 둘지
 const BEHIND = 1.5; // 지나간 그림을 되돌려 볼 수 있게 남겨 둘 폭
 
@@ -77,9 +76,9 @@ export class ArtStream {
     this.move(-dx);
   }
 
-  /** 흐르는 동안 매 프레임 부른다. */
-  tick(seconds: number) {
-    this.move(SPEED * Math.min(seconds, 0.05));
+  /** 흐르는 동안 매 프레임 부른다. speed는 초당 픽셀. */
+  tick(seconds: number, speed: number) {
+    this.move(speed * Math.min(seconds, 0.05));
   }
 
   private move(by: number) {
