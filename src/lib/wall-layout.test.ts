@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { FRAME_IDS, frameBox } from "./frames.ts";
 import type { Wall } from "./types.ts";
 import {
-  addItem, alignToGrid, changeSettings, dropItem, emptyWall, gridOf, isAligned, isInside, moveInside, moveLayer, PRESETS,
+  addItem, alignToGrid, changeSettings, dropItem, emptyWall, gridOf, isAligned, isInside, moveInside, moveLayer, PRESETS, setFrame,
 } from "./wall-layout.ts";
 
 const ratios = new Map([["a", 1.48], ["b", 0.67], ["c", 1], ["d", 2]]);
@@ -88,4 +89,30 @@ test("레이어 순서", () => {
   assert.equal(ids(moveLayer(wall, "d", "backward")), "abdc");
   assert.equal(ids(moveLayer(wall, "d", "back")), "dabc");
   assert.equal(moveLayer(wall, "d", "front"), wall);
+});
+
+test("액자는 칸에 맞춘 그림을 칸 안으로 줄이고, 빼면 원래대로 돌린다", () => {
+  const wall = hang(emptyWall("phone"), "abcd");
+  const { cell } = gridOf(wall);
+  for (const frame of FRAME_IDS) {
+    const framed = setFrame(wall, null, frame, ratios);
+    assert.ok(isAligned(framed, ratios), frame);
+    for (const item of framed.items) {
+      const box = frameBox(frame, item.width, item.width * ratios.get(item.artworkId)!);
+      assert.ok(Math.abs(Math.max(box.width, box.height) - cell) < 0.01);
+    }
+    assert.deepEqual(setFrame(framed, null, null, ratios), wall);
+  }
+  const one = setFrame(wall, "b", "oak", ratios);
+  assert.deepEqual(one.items.map((i) => i.frame), [null, "oak", null, null]);
+  assert.equal(setFrame(one, "b", "oak", ratios), one);
+  const free = setFrame({ ...wall, mode: "free" }, "a", "walnut", ratios);
+  assert.equal(get(free, "a").width, get(wall, "a").width, "자유 모드에서는 그림 크기 유지");
+});
+
+test("길쭉한 그림에서도 액자 모서리가 겹치지 않는다", () => {
+  for (const frame of FRAME_IDS) for (const ratio of [0.05, 0.5, 1, 1.48, 3, 20]) {
+    const box = frameBox(frame, 100, 100 * ratio);
+    assert.ok(box.corner * 2 <= Math.min(box.width, box.height) + 0.01, `${frame} ${ratio}`);
+  }
 });

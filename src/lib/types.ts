@@ -40,7 +40,10 @@ export type ArtworkInfo = Pick<
   "title" | "description" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "isPublic" | "refsPrivate" | "border"
 >;
 
-export type WallItem = { artworkId: string; x: number; y: number; width: number; rotation: number };
+export type FrameId = "baroque" | "walnut" | "nacre" | "scroll" | "deco" | "oak" | "aluminium" | "acrylic" | "wave";
+
+/** x, y는 액자까지 포함한 중심, width는 액자를 뺀 그림의 폭 */
+export type WallItem = { artworkId: string; x: number; y: number; width: number; rotation: number; frame: FrameId | null };
 
 export type Wall = {
   title: string;

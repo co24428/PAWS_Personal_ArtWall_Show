@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
 import { MORPH } from "@/lib/transitions";
+import { frameBox } from "@/lib/frames";
 import type { ArtworkThumb, Wall } from "@/lib/types";
 import { ArtImage } from "../art-image";
+import { FRAME_SHADOW, Framed } from "./framed";
 import { ExpandIcon, FitIcon } from "../icons";
 
 /** 감상용 아트월. 좌표를 %로 바꿔 그리므로 어떤 화면에서도 같은 배치로 보인다. */
@@ -23,18 +25,21 @@ export function WallView({ wall, artworks }: { wall: Wall; artworks: ArtworkThum
           {wall.items.map((item) => {
             const artwork = byId.get(item.artworkId);
             if (!artwork) return null;
+            const picture = (
+              <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
+                <ArtImage artwork={artwork} kind={zoom === "large" || item.width / wall.width > 0.45 ? "image" : "thumb"} />
+              </ViewTransition>
+            );
             return (
               <li
                 key={item.artworkId} className="absolute"
                 style={{
-                  left: pct(item.x, wall.width), top: pct(item.y, wall.height), width: pct(item.width, wall.width),
+                  left: pct(item.x, wall.width), top: pct(item.y, wall.height), width: pct(frameBox(item.frame, item.width, (item.width * artwork.imgHeight) / artwork.imgWidth).width, wall.width),
                   transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
                 }}
               >
-                <Link href={`/a/${artwork.id}`} className="press-soft block shadow-[0_2px_4px_rgb(20_30_26/0.16),0_8px_18px_rgb(20_30_26/0.16)]">
-                  <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
-                    <ArtImage artwork={artwork} kind={zoom === "large" || item.width / wall.width > 0.45 ? "image" : "thumb"} />
-                  </ViewTransition>
+                <Link href={`/a/${artwork.id}`} className={`press-soft block ${item.frame ? FRAME_SHADOW : "shadow-[0_2px_4px_rgb(20_30_26/0.16),0_8px_18px_rgb(20_30_26/0.16)]"}`}>
+                  {item.frame ? <Framed artwork={artwork} frame={item.frame}>{picture}</Framed> : picture}
                 </Link>
               </li>
             );

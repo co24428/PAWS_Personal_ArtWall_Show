@@ -98,7 +98,7 @@
 **4단계: 테두리 (선택 옵션, 기본 꺼짐)**
 - P0: 켜면 얇은 선이 기본 적용되고, 색과 두께 조절
 - 이미지에 굽지 않고 설정값으로 저장하므로 나중에 언제든 변경 가능
-- P1: 액자, 종이 여백(매트) 스타일
+- 액자는 전시에서 고름([3.3](#33-전시-아트월))
 
 **5단계: 정보 입력**
 - P0: 대상·재료·크기([4장](#4-카테고리)), 제목·설명(선택), 공개 여부
@@ -136,6 +136,7 @@
 - P0: 격자 간격과 마진 조절
 - P0: **자유 모드**로 바꾸면 위치·크기·회전을 자유롭게 조절. 비율은 유지
 - P0: 레이어 순서(맨 앞 / 앞으로 / 뒤로 / 맨 뒤), 벽에서 내리기
+- P0: 걸린 그림마다 액자 9종(바로크 금박, 월넛 클래식, 나전칠기, 비단 족자, 아르데코, 오크 띄움, 블랙 알루미늄, 투명 아크릴, 웨이브 튜브) 선택. 걸린 그림 모두에 한 번에 적용 가능. 같은 그림도 전시마다 다른 액자를 쓸 수 있고, 격자에서는 액자까지 칸에 맞춤
 - P0: 자동 저장, 실행 취소
 - P1: 정렬 안내선, 그림자, 이미지로 내보내기
 - **[제안]** P2: 입력한 실제 크기 비율대로 걸기
@@ -211,7 +212,7 @@ artwork_refs   artwork_id, id, position, width, height
 reactions      user_id, artwork_id, kind(like·save·repost), created_at
 walls          id, user_id, library_id, title, is_public, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at
-wall_items     wall_id, artwork_id, x, y, width, rotation, z_index
+wall_items     wall_id, artwork_id, x, y, width, rotation, frame, z_index
 ```
 
 - 아트월 좌표는 화면 픽셀이 아닌 **벽 기준 단위**로 저장해 어떤 기기에서도 배치가 같음

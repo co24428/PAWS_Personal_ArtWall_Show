@@ -16,7 +16,7 @@ const columns = (viewerId: string) => db()`
   json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
   coalesce((
     select json_agg(json_build_object(
-      'item', json_build_object('artworkId', i.artwork_id, 'x', i.x, 'y', i.y, 'width', i.width, 'rotation', i.rotation),
+      'item', json_build_object('artworkId', i.artwork_id, 'x', i.x, 'y', i.y, 'width', i.width, 'rotation', i.rotation, 'frame', i.frame),
       'artwork', json_build_object('id', a.id, 'title', a.title, 'isPublic', a.is_public, 'rev', a.image_rev,
         'imgWidth', a.img_width, 'imgHeight', a.img_height,
         'border', json_build_object('color', a.border_color, 'width', a.border_width))
@@ -82,10 +82,10 @@ export async function saveWall(userId: string, id: string, wall: Wall): Promise<
     // artworks와 조인해 남의 그림이나 이미 지운 그림은 걸러 낸다
     const items = wall.items.map((item, z) => ({ ...item, z }));
     await sql`
-      insert into wall_items (wall_id, artwork_id, x, y, width, rotation, z_index)
-      select ${id}, a.id, i.x, i.y, i.width, i.rotation, i.z
+      insert into wall_items (wall_id, artwork_id, x, y, width, rotation, frame, z_index)
+      select ${id}, a.id, i.x, i.y, i.width, i.rotation, i.frame, i.z
       from jsonb_to_recordset(${sql.json(items)})
-        as i("artworkId" uuid, x real, y real, width real, rotation real, z int)
+        as i("artworkId" uuid, x real, y real, width real, rotation real, frame text, z int)
       join artworks a on a.id = i."artworkId" and a.user_id = ${userId}`;
     return true;
   });

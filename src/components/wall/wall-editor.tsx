@@ -4,9 +4,9 @@ import Konva from "konva";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Layer, Rect, Stage, Transformer } from "react-konva";
-import type { ArtworkThumb, Wall } from "@/lib/types";
+import type { ArtworkThumb, FrameId, Wall } from "@/lib/types";
 import {
-  addItem, alignToGrid, changeSettings, dropItem, gridOf, isAligned, isInside, moveLayer, PRESETS, WALL_COLORS, type LayerMove,
+  addItem, alignToGrid, changeSettings, dropItem, gridOf, isAligned, isInside, moveLayer, PRESETS, setFrame, WALL_COLORS, type LayerMove,
 } from "@/lib/wall-layout";
 import { ArtImage } from "../art-image";
 import { Swatch } from "../border-picker";
@@ -16,6 +16,7 @@ import { RangeRow } from "../range";
 import { Segmented } from "../segmented";
 import { Switch } from "../switch";
 import { ArtNode } from "./art-node";
+import { FramePicker } from "./frame-picker";
 import { useAutosave } from "./use-autosave";
 import { useHistory } from "./use-history";
 
@@ -34,7 +35,7 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
   const { status, flush } = useAutosave(id, wall);
 
   const [selected, setSelected] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"art" | "wall">("art");
+  const [panel, setPanel] = useState<"art" | "frame" | "wall">("art");
   const [notice, setNotice] = useState("");
   const [pendingSize, setPendingSize] = useState<Size | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -185,6 +186,7 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
     { name: "맨 앞", run: () => layer("front"), off: index === last }, { name: "앞으로", run: () => layer("forward"), off: index === last },
     { name: "뒤로", run: () => layer("backward"), off: index === 0 }, { name: "맨 뒤", run: () => layer("back"), off: index === 0 },
   ];
+  const frame = wall.items[index]?.frame ?? null;
   const isCustomColor = !WALL_COLORS.some(([, hex]) => hex === wall.background);
 
   return (
@@ -257,7 +259,7 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
         {notice && <p role="alert" className="glass-dark absolute inset-x-4 bottom-4 mx-auto w-fit rounded-2xl px-4 py-2.5 text-center text-sm text-white">{notice}</p>}
       </div>
 
-      {tools && panel === "art" && (
+      {tools && panel !== "wall" && (
         <div role="toolbar" aria-label="고른 그림" className="glass mx-4 mt-1 grid h-11 shrink-0 animate-[pop_250ms_var(--ease-spring)] grid-cols-5 rounded-full bg-white/88 px-1.5 text-[0.9375rem] md:hidden">
           {tools.map((t) => <button key={t.name} className="press disabled:opacity-35" onClick={t.run} disabled={t.off}>{t.name}</button>)}
           <button className="press text-danger" aria-label="벽에서 내리기" onClick={() => remove(selection!)}>내리기</button>
@@ -268,12 +270,20 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
         aria-label="편집 도구"
         className="glass mx-2 mt-2 mb-[calc(0.5rem+env(safe-area-inset-bottom)*0.4)] shrink-0 rounded-[38px] bg-white/90 pt-3.5 md:m-3 md:ml-0 md:w-74 md:overflow-y-auto md:rounded-[26px] md:px-5 md:pb-5"
       >
-        <div className="mx-15 mb-3.5 md:hidden">
-          <Segmented label="편집 메뉴" value={panel} onChange={setPanel} options={[["art", "내 그림"], ["wall", "벽 설정"]]} />
+        <div className="mx-6 mb-3.5 md:hidden">
+          <Segmented label="편집 메뉴" value={panel} onChange={setPanel} options={[["art", "내 그림"], ["frame", "액자"], ["wall", "벽 설정"]]} />
         </div>
         <div className="mb-3.5 hidden items-center justify-between md:flex"><h2 className="text-xl font-bold">내 그림</h2>{done("min-h-10")}</div>
         <div className={panel === "art" ? "" : "hidden md:block"}>
           <Drawer artworks={artworks} hung={hung} selected={selection} onAdd={add} toWall={toWall} onSelectHung={setSelected} />
+        </div>
+        <div className={`pb-2 md:mt-6.5 md:pb-0 ${panel === "frame" ? "" : "hidden md:block"}`}>
+          <h2 className="section-label hidden md:block">액자</h2>
+          <FramePicker
+            artwork={selection ? byId.get(selection) : undefined} value={frame}
+            onChange={(next: FrameId | null) => commit((w) => setFrame(w, selection, next, ratios))}
+            onApplyAll={() => commit((w) => setFrame(w, null, frame, ratios))} canApplyAll={wall.items.some((i) => i.frame !== frame)}
+          />
         </div>
         {tools && (
           <div className="mt-6.5 hidden md:block">

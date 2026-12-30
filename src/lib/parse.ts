@@ -1,4 +1,5 @@
 import { isMedium, isSize, isSubject, NO_CATEGORIES, cleanCategories, SIZES } from "./catalog.ts";
+import { isFrame } from "./frames.ts";
 import type { ArtRef, ArtworkInfo, Border, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
@@ -80,7 +81,7 @@ export function parseWall(v: unknown): Wall | null {
     if (!inRange(item.x, -20000, 20000) || !inRange(item.y, -20000, 20000)) return null;
     if (!inRange(item.width, 1, 20000) || !inRange(item.rotation, -3600, 3600)) return null;
     seen.add(item.artworkId);
-    items.push({ artworkId: item.artworkId, x: item.x, y: item.y, width: item.width, rotation: item.rotation });
+    items.push({ artworkId: item.artworkId, x: item.x, y: item.y, width: item.width, rotation: item.rotation, frame: isFrame(item.frame) ? item.frame : null });
   }
   return { title, isPublic: v.isPublic !== false, width, height, background, mode, gridCols, gridMargin, items };
 }

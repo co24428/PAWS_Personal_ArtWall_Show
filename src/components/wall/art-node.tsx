@@ -2,15 +2,17 @@
 
 import Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Group, Image as KonvaImage, Rect } from "react-konva";
+import { Group, Image as KonvaImage, Rect, Shape } from "react-konva";
+import { frameBox, framePieces, FRAMES, frameSrc } from "@/lib/frames";
 import { imageSrc } from "@/lib/image-src";
 import type { ArtworkThumb, WallItem } from "@/lib/types";
 
 const THUMB_SIDE = 640;
 
-function useImage(src: string) {
+function useImage(src: string | null) {
   const [image, setImage] = useState<HTMLImageElement>();
   useEffect(() => {
+    if (!src) return;
     let active = true;
     const img = new window.Image();
     img.src = src;
@@ -36,6 +38,14 @@ export function ArtNode({ item, artwork, pixelScale, onSelect, onDrop, onTransfo
   const width = item.width;
   const height = (width * artwork.imgHeight) / artwork.imgWidth;
   const border = (width * artwork.border.width) / 100;
+
+  const frameImage = useImage(item.frame && frameSrc(item.frame));
+  const box = frameBox(item.frame, width, height);
+  const outer = { x: -box.width / 2, y: -box.height / 2, width: box.width, height: box.height };
+  const left = outer.x + box.left;
+  const top = outer.y + box.top;
+  // 그림자는 액자에 가려지는 안쪽 판에서 나온다. 비치는 액자는 그림 크기 그대로 둔다.
+  const lip = item.frame && !FRAMES[item.frame].clear ? 0.6 : 0;
 
   // 마지막으로 보이던 자리에서 새 자리로 미끄러지게 한다
   const settle = () => {
@@ -74,12 +84,23 @@ export function ArtNode({ item, artwork, pixelScale, onSelect, onDrop, onTransfo
       }}
     >
       <Rect
-        x={-width / 2} y={-height / 2} width={width} height={height} fill={border ? artwork.border.color : "#e6e9e5"}
-        shadowColor="#000" shadowOpacity={0.25} shadowBlur={14} shadowOffsetY={4} perfectDrawEnabled={false}
+        x={left - box.left * lip} y={top - box.top * lip} width={width + box.left * lip * 2} height={height + box.top * lip * 2} fill={border ? artwork.border.color : "#e6e9e5"}
+        shadowColor="#000" shadowOpacity={lip ? 0.45 : 0.25} shadowBlur={lip ? 24 : 14} shadowOffsetY={lip ? 10 : 4} perfectDrawEnabled={false}
       />
       {image && (
-        <KonvaImage image={image} x={-width / 2 + border} y={-height / 2 + border} width={width - border * 2} height={height - border * 2} perfectDrawEnabled={false} />
+        <KonvaImage image={image} x={left + border} y={top + border} width={width - border * 2} height={height - border * 2} perfectDrawEnabled={false} />
       )}
+      {item.frame && frameImage && (
+        <Shape
+          {...outer} listening={false} perfectDrawEnabled={false}
+          sceneFunc={(context) => {
+            context.setAttr("imageSmoothingQuality", "high");
+            for (const p of framePieces(item.frame!, box)) context.drawImage(frameImage, p.sx, p.sy, p.sw, p.sh, p.x, p.y, p.w, p.h);
+          }}
+        />
+      )}
+      {/* 액자까지 눌러서 잡을 수 있게 하는 투명한 판 */}
+      {item.frame && <Rect {...outer} fill="transparent" perfectDrawEnabled={false} />}
     </Group>
   );
 }

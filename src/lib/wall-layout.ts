@@ -1,4 +1,5 @@
-import type { Wall, WallItem } from "./types.ts";
+import { frameBox } from "./frames.ts";
+import type { FrameId, Wall, WallItem } from "./types.ts";
 
 export const PRESETS = {
   phone: { label: "스마트폰", width: 1080, height: 1920, gridCols: 2 },
@@ -40,11 +41,15 @@ export function gridOf({ width, height, gridCols, gridMargin }: Wall) {
 }
 type Grid = ReturnType<typeof gridOf>;
 
-const fitWidth = (cell: number, ratio: number) => (ratio > 1 ? cell / ratio : cell);
+/** 액자까지 포함해 칸에 꼭 맞는 그림 폭 */
+const fitWidth = (cell: number, ratio: number, frame: FrameId | null) => {
+  const box = frameBox(frame, 1, ratio);
+  return cell / Math.max(box.width, box.height);
+};
 const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
 
 function inCell(item: WallItem, index: number, grid: Grid, ratio: number): WallItem {
-  return { ...item, ...grid.center(index), width: fitWidth(grid.cell, ratio), rotation: 0 };
+  return { ...item, ...grid.center(index), width: fitWidth(grid.cell, ratio, item.frame), rotation: 0 };
 }
 
 const isInCell = (item: WallItem, grid: Grid, ratio: number) => {
@@ -75,11 +80,12 @@ export function alignToGrid(wall: Wall, ratios: Ratios): Wall {
   };
 }
 
-/** 회전까지 고려해 그림이 차지하는 가로·세로 */
-function bounds({ width, rotation }: WallItem, ratio: number) {
+/** 액자와 회전까지 고려해 그림이 차지하는 가로·세로 */
+function bounds({ width, rotation, frame }: WallItem, ratio: number) {
+  const box = frameBox(frame, width, width * ratio);
   const r = (rotation * Math.PI) / 180;
-  const [c, s, h] = [Math.abs(Math.cos(r)), Math.abs(Math.sin(r)), width * ratio];
-  return { w: width * c + h * s, h: width * s + h * c };
+  const [c, s] = [Math.abs(Math.cos(r)), Math.abs(Math.sin(r))];
+  return { w: box.width * c + box.height * s, h: box.width * s + box.height * c };
 }
 
 export function isInside(item: WallItem, wall: Wall, ratio: number) {
@@ -173,18 +179,30 @@ function firstEmptyCell(wall: Wall, ratios: Ratios) {
 export function addItem(wall: Wall, artworkId: string, ratios: Ratios, at?: Point): Wall | null {
   if (wall.items.some((i) => i.artworkId === artworkId)) return wall;
   const ratio = ratios.get(artworkId) ?? 1;
-  const base: WallItem = { artworkId, x: wall.width / 2, y: wall.height / 2, width: 0, rotation: 0 };
+  const base: WallItem = { artworkId, x: wall.width / 2, y: wall.height / 2, width: 0, rotation: 0, frame: null };
   if (wall.mode === "grid") {
     const empty = firstEmptyCell(wall, ratios);
     if (empty === null) return null;
     const added = { ...wall, items: [...wall.items, inCell(base, empty, gridOf(wall), ratio)] };
     return at ? dropItem(added, artworkId, at, ratios) : added;
   }
-  const width = fitWidth(Math.min(wall.width, wall.height) * 0.35, ratio);
+  const width = fitWidth(Math.min(wall.width, wall.height) * 0.35, ratio, null);
   // 이어서 추가할 때 완전히 겹치지 않게 조금씩 비켜 놓는다
   const shift = at ? 0 : (wall.items.length % 6) * wall.width * 0.03;
   const added = { ...wall, items: [...wall.items, { ...base, width, x: base.x + shift, y: base.y + shift }] };
   return at ? dropItem(added, artworkId, at, ratios) : added;
+}
+
+/** 액자를 바꾼다. 칸에 맞춰 둔 그림은 액자까지 칸에 들어가게 다시 맞추고, 자유롭게 놓은 그림은 크기를 지킨다. artworkId가 null이면 모두. */
+export function setFrame(wall: Wall, artworkId: string | null, frame: FrameId | null, ratios: Ratios): Wall {
+  const targets = wall.items.filter((i) => (!artworkId || i.artworkId === artworkId) && i.frame !== frame);
+  if (!targets.length) return wall;
+  const grid = gridOf(wall);
+  return replace(wall, targets.map((item) => {
+    const ratio = ratios.get(item.artworkId) ?? 1;
+    const next = { ...item, frame };
+    return wall.mode === "grid" && isInCell(item, grid, ratio) ? inCell(next, grid.nearest(item), grid, ratio) : next;
+  }));
 }
 
 export type LayerMove = "front" | "forward" | "backward" | "back";
