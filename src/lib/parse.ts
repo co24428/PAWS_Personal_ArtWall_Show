@@ -1,5 +1,5 @@
 import { isMedium, isSize, isSubject, NO_CATEGORIES, cleanCategories, SIZES } from "./catalog.ts";
-import type { ArtworkInfo, Border, LibraryInput, Wall, WallItem } from "./types.ts";
+import type { ArtRef, ArtworkInfo, Border, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
 
@@ -45,6 +45,17 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
 
 export const parseBorder = (v: unknown): Border | null =>
   isRecord(v) && typeof v.color === "string" && COLOR.test(v.color) && inRange(v.width, 0, 10) ? { color: v.color, width: v.width } : null;
+
+/** 순서대로 최대 8장. 형식이 틀리면 null. */
+export function parseRefs(v: unknown): ArtRef[] | null {
+  if (!Array.isArray(v) || v.length > 8) return null;
+  const refs: ArtRef[] = [];
+  for (const r of v) {
+    if (!isRecord(r) || !isUuid(r.id) || !isImageSize(r.width, r.height) || refs.some((o) => o.id === r.id)) return null;
+    refs.push({ id: r.id, width: r.width as number, height: r.height as number });
+  }
+  return refs;
+}
 
 /** 극단적인 비율이 다른 사람의 화면을 깨뜨리지 않게 막는다. */
 export function isImageSize(w: unknown, h: unknown) {

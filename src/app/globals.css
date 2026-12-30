@@ -97,6 +97,15 @@ dialog.sheet {
   }
 }
 
+/* 화면 전체를 덮는 레퍼런스 보기 */
+dialog.refs-dialog {
+  opacity: 0;
+  scale: 0.96;
+  transition: opacity 240ms, scale 340ms var(--ease-ios), overlay 340ms allow-discrete, display 340ms allow-discrete;
+  &[open] { opacity: 1; scale: 1; }
+  @starting-style { &[open] { opacity: 0; scale: 0.96; } }
+}
+
 /* ---- 화면 전환 ---- */
 ::view-transition { pointer-events: none; }
 /* 브라우저가 화면 전체에 기본으로 넣는 페이드는 쓰지 않는다 */

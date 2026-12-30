@@ -34,11 +34,11 @@ export function resize(canvas: HTMLCanvasElement, maxSide: number) {
   return draw(canvas, Math.max(1, Math.round(canvas.width * scale)), Math.max(1, Math.round(canvas.height * scale)));
 }
 
-export async function encode(canvas: HTMLCanvasElement): Promise<Blob> {
+export async function encode(canvas: HTMLCanvasElement, maxBytes = MAX_BYTES): Promise<Blob> {
   for (const quality of [0.9, 0.8, 0.65, 0.5, 0.3]) {
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
     if (!blob) break;
-    if (blob.size <= MAX_BYTES) return blob;
+    if (blob.size <= maxBytes) return blob;
   }
   throw new Error("이미지를 저장할 수 있는 크기로 줄이지 못했어요.");
 }

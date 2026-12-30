@@ -17,7 +17,7 @@ export default async function EditArtworkPage({ params }: PageProps<"/a/[id]/edi
       <div className="mx-auto max-w-xl">
         <BackButton />
         <h1 className="mb-6 text-2xl font-bold">그림 수정</h1>
-        <ArtworkForm artwork={artwork} />
+        <ArtworkForm artwork={artwork} refs={artwork.refs} />
       </div>
     </PageTransition>
   );

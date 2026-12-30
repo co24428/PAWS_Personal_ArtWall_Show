@@ -7,9 +7,10 @@ import { isMedium, isSize } from "@/lib/catalog";
 import { loadSource, type Source } from "@/lib/client/image";
 import { FormError } from "../form-error";
 import { InfoFields, type DraftInfo } from "../info-fields";
+import { RefPicker, releaseRefs, type RefDraft } from "../ref-picker";
 import { AdjustStep } from "./adjust-step";
 import { CropStep } from "./crop-step";
-import { saveErrorMessage, sendImages } from "./send-images";
+import { saveErrorMessage, sendImages, sendRefs, toArtRefs } from "./send-images";
 import { StepView } from "./step-view";
 import { useImageEdit } from "./use-image-edit";
 
@@ -44,6 +45,7 @@ export function UploadFlow() {
   const { source, output, filters, border } = edit;
   const [step, setStep] = useState<Step>("pick");
   const [info, setInfo] = useState(emptyInfo);
+  const [refs, setRefs] = useState<RefDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // 여러 장을 고르면 한 장씩 이어서 편집한다
@@ -76,8 +78,10 @@ export function UploadFlow() {
       }
       const isFirst = from === 0;
       edit.start(next, isFirst ? {} : { filters, border });
-      // 이어서 올리는 그림은 분류가 비슷하므로 제목과 설명만 비운다
+      // 이어서 올리는 그림은 분류가 비슷하므로 제목과 설명, 레퍼런스만 비운다
       setInfo((prev) => (isFirst ? withLastUsed(emptyInfo) : { ...prev, title: "", description: "" }));
+      releaseRefs(refs);
+      setRefs([]);
       setQueue({ files, index });
       setNote(skipped ? `열 수 없는 사진 ${skipped}장은 건너뛰었어요.` : "");
       go("crop", "push");
@@ -119,7 +123,8 @@ export function UploadFlow() {
       const { image, thumb, imgWidth, imgHeight, params } = await edit.render();
       const job = (saved.current ??= { id: crypto.randomUUID(), done: new Set() });
       await sendImages(job.id, { original: source.blob, image, thumb }, job.done);
-      const result = await createArtwork({ id: job.id, info: { ...info, border }, imgWidth, imgHeight, editParams: params });
+      await sendRefs(job.id, refs, job.done);
+      const result = await createArtwork({ id: job.id, info: { ...info, border }, imgWidth, imgHeight, editParams: params, refs: toArtRefs(refs) });
       if (result.error) throw new Error(result.error);
       try {
         localStorage.setItem(LAST_USED, JSON.stringify({ media: info.media, sizeType: info.sizeType, widthMm: info.widthMm, heightMm: info.heightMm }));
@@ -157,7 +162,12 @@ export function UploadFlow() {
         {step === "pick" && <PickStep busy={busy} onPick={pick} />}
         {step === "crop" && <CropStep edit={edit} />}
         {step === "adjust" && <AdjustStep edit={edit} onError={setError} />}
-        {step === "info" && <InfoFields value={info} onChange={setInfo} />}
+        {step === "info" && (
+          <div className="space-y-7">
+            <InfoFields value={info} onChange={setInfo} />
+            <RefPicker value={refs} onChange={setRefs} />
+          </div>
+        )}
       </StepView>
       <FormError message={error} />
       {step !== "pick" && (

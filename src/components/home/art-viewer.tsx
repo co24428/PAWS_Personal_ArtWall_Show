@@ -6,6 +6,7 @@ import { imageSrc } from "@/lib/image-src";
 import type { Reactions, StreamItem } from "@/lib/types";
 import { ArtImage } from "../art-image";
 import { Avatar } from "../avatar";
+import { RefButton } from "../ref-button";
 import { ReactionBar } from "../reaction-bar";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,7 +50,12 @@ export function ArtViewer({ item, reactions, origin, onReactions, onClosed }: {
 
   return (
     <dialog
-      ref={dialog} aria-label={item.title || "제목 없는 그림"} onCancel={(e) => { e.preventDefault(); close(); }}
+      ref={dialog} aria-label={item.title || "제목 없는 그림"}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return; // 위에 뜬 레퍼런스 창을 닫은 것
+        e.preventDefault();
+        close();
+      }}
       className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-transparent text-ink backdrop:bg-transparent"
     >
       <div data-fade aria-hidden className="fixed inset-0 bg-wall" onClick={close} />
@@ -64,6 +70,7 @@ export function ArtViewer({ item, reactions, origin, onReactions, onClosed }: {
           <div ref={art} data-testid="viewer-art" className="relative z-10 shadow-xl" style={{ width: `min(100%, calc((100dvh - 20rem) * ${ratio}))`, backgroundImage: `url(${imageSrc(item, "thumb")})`, backgroundSize: "100% 100%" }}>
             {/* 고화질을 받는 동안 뒤에 깔린 썸네일이 보인다 */}
             <ArtImage artwork={item} kind="image" clear />
+            <RefButton artworkId={item.id} refs={item.refs} />
           </div>
         </div>
         <div data-fade className="mx-auto mt-6 w-full max-w-lg">

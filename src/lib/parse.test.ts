@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { categoriesName, cleanCategories, matchesCategories } from "./catalog.ts";
-import { isImageSize, parseInfo, parseLibrary, parseWall } from "./parse.ts";
+import { isImageSize, parseInfo, parseLibrary, parseRefs, parseWall } from "./parse.ts";
 import { parseLink, publicIdError } from "./validation.ts";
 import { emptyWall } from "./wall-layout.ts";
 
@@ -67,4 +67,11 @@ test("같은 분류는 또는, 다른 분류는 그리고", () => {
   assert.ok(matches({ subjects: ["person"] }) && matches({ media: ["pencil", "pen"] }) && matches({ subjects: ["animal", "urban"], media: ["pen"] }));
   assert.ok(!matches({ subjects: ["animal"], media: ["pen"] }) && !matches({ sizes: ["a5"] }));
   assert.equal(categoriesName(cleanCategories({ subjects: ["person", "landscape"], media: ["pen"] })), "인물, 풍경 · 펜");
+});
+
+test("레퍼런스 검사", () => {
+  const ref = { id, width: 1600, height: 1200, url: "blob:x" };
+  assert.deepEqual(parseRefs([ref]), [{ id, width: 1600, height: 1200 }]);
+  assert.deepEqual(parseRefs([]), []);
+  for (const bad of [null, [ref, ref], [{ ...ref, id: "x" }], [{ ...ref, width: 0 }], Array.from({ length: 9 }, (_, i) => ({ ...ref, id: id.slice(0, -1) + i }))]) assert.equal(parseRefs(bad), null);
 });

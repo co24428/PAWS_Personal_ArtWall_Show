@@ -104,6 +104,10 @@
 - P0: 대상·재료·크기([4장](#4-카테고리)), 제목·설명(선택), 공개 여부
 - P0: 직전에 고른 재료와 크기를 기본값으로 채움
 
+**레퍼런스 (선택)**
+- P0: 정보 입력 단계에서 참고한 사진을 최대 8장 첨부. 이미 올린 그림은 정보 수정에서 추가·삭제
+- P0: 그림을 크게 본 화면에서 오른쪽 아래 `레퍼런스` 버튼을 누르면 옆으로 넘겨 봄. 그림을 볼 수 있는 사람에게 함께 보임
+
 **저장 후**
 - P0: 내 그림 최상단에 표시, 정보 수정과 삭제
 - **[제안]** P0: 크롭 전 원본과 편집값을 함께 보관
@@ -203,6 +207,7 @@ artworks       id, user_id, title, description, subjects[], media[],
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at
 library_items  library_id, artwork_id
+artwork_refs   artwork_id, id, position, width, height
 reactions      user_id, artwork_id, kind(like·save·repost), created_at
 walls          id, user_id, library_id, title, is_public, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at

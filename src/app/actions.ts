@@ -7,12 +7,12 @@ import { redirect } from "next/navigation";
 import postgres from "postgres";
 import { db } from "@/lib/db";
 import { requireEnv } from "@/lib/env";
-import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary, parseWall } from "@/lib/parse";
+import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary, parseRefs, parseWall } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
-import { IMAGE_KINDS, imagePath, storage } from "@/lib/storage";
+import { IMAGE_KINDS, imagePath, refPath, storage } from "@/lib/storage";
 import { insertWall } from "@/lib/walls";
 import { addToMatchingLibraries, matchingLibraries, saveLibrary as storeLibrary } from "@/lib/libraries";
-import type { ArtworkInfo, Border, LibraryInput, Wall } from "@/lib/types";
+import type { ArtRef, ArtworkInfo, Border, LibraryInput, Wall } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
 } from "@/lib/validation";
@@ -124,10 +124,27 @@ const infoColumns = (info: ArtworkInfo) => ({
 });
 
 export type NewArtwork = {
-  id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object;
+  id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object; refs: ArtRef[];
 };
 
 const isEditParams = (v: unknown) => typeof v === "object" && v !== null && JSON.stringify(v).length <= 2000;
+
+/** 레퍼런스를 refs 그대로 맞춘다. 빠진 것의 id를 돌려주므로, 저장이 끝난 뒤 파일을 지운다. */
+async function syncRefs(sql: postgres.TransactionSql, artworkId: string, refs: ArtRef[]): Promise<string[]> {
+  const removed = await sql<{ id: string }[]>`
+    delete from artwork_refs where artwork_id = ${artworkId} and not (id = any(${refs.map((r) => r.id)}::uuid[])) returning id`;
+  if (refs.length) {
+    await sql`
+      insert into artwork_refs ${sql(refs.map((r, position) => ({ artwork_id: artworkId, id: r.id, position, width: r.width, height: r.height })))}
+      on conflict (artwork_id, id) do update set position = excluded.position`;
+  }
+  return removed.map((r) => r.id);
+}
+
+async function refsUploaded(userId: string, artworkId: string, refs: ArtRef[]) {
+  const found = await Promise.all(refs.map((r) => storage().exists(refPath(userId, artworkId, r.id))));
+  return !found.includes(false);
+}
 
 /** 이미지 3개를 먼저 /api/uploads로 올린 뒤 호출한다. */
 export async function createArtwork(input: NewArtwork): Promise<{ error?: string }> {
@@ -138,8 +155,10 @@ export async function createArtwork(input: NewArtwork): Promise<{ error?: string
   if (!isUuid(id) || !isImageSize(imgWidth, imgHeight) || !isEditParams(editParams)) {
     return { error: "잘못된 요청이에요." };
   }
+  const refs = parseRefs(input.refs);
+  if (!refs) return { error: "레퍼런스를 다시 골라 주세요." };
   const uploaded = await Promise.all(IMAGE_KINDS.map((kind) => storage().exists(imagePath(user.id, id, kind))));
-  if (uploaded.includes(false)) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
+  if (uploaded.includes(false) || !(await refsUploaded(user.id, id, refs))) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
 
   await db().begin(async (sql) => {
     // 응답을 못 받아 다시 저장해도 같은 그림이 두 번 생기지 않는다
@@ -148,25 +167,36 @@ export async function createArtwork(input: NewArtwork): Promise<{ error?: string
         id, user_id: user.id, ...infoColumns(parsed.info), img_width: imgWidth, img_height: imgHeight,
         edit_params: sql.json(editParams as postgres.JSONValue),
       })} on conflict (id) do nothing`;
-    if (inserted.count) await addToMatchingLibraries(sql, user.id, id);
+    if (!inserted.count) return;
+    await syncRefs(sql, id, refs);
+    await addToMatchingLibraries(sql, user.id, id);
   });
   revalidatePath("/", "layout");
   return {};
 }
 
-export async function updateArtwork(id: string, input: ArtworkInfo): Promise<{ error?: string }> {
+export async function updateArtwork(id: string, input: ArtworkInfo, inputRefs: ArtRef[]): Promise<{ error?: string }> {
   const user = await requireUser();
   const parsed = parseInfo(input);
   if ("error" in parsed) return parsed;
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const found = await db().begin(async (sql) => {
+  const refs = parseRefs(inputRefs);
+  if (!refs) return { error: "레퍼런스를 다시 골라 주세요." };
+  if (!(await refsUploaded(user.id, id, refs))) return { error: "레퍼런스가 다 올라가지 않았어요. 다시 저장해 주세요." };
+  const removed = await db().begin(async (sql) => {
     const before = await matchingLibraries(sql, user.id, id);
     const updated = await sql`
       update artworks set ${sql(infoColumns(parsed.info))} where id = ${id} and user_id = ${user.id}`;
-    if (updated.count) await addToMatchingLibraries(sql, user.id, id, before);
-    return updated.count > 0;
+    if (!updated.count) return null;
+    await addToMatchingLibraries(sql, user.id, id, before);
+    return syncRefs(sql, id, refs);
   });
-  if (!found) return { error: "수정할 그림을 찾을 수 없어요." };
+  if (!removed) return { error: "수정할 그림을 찾을 수 없어요." };
+  if (removed.length) {
+    await storage()
+      .remove(removed.map((refId) => refPath(user.id, id, refId)))
+      .catch((e) => console.error("레퍼런스 정리 실패", id, e));
+  }
   revalidatePath("/", "layout");
   return {};
 }
@@ -212,12 +242,14 @@ export async function reeditArtwork(id: string, input: Reedit): Promise<{ error?
 export async function deleteArtwork(id: string): Promise<{ error?: string }> {
   const user = await requireUser();
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const [deleted] = await db()<{ rev: string | null }[]>`
-    delete from artworks where id = ${id} and user_id = ${user.id} returning image_rev as "rev"`;
+  // 함께 지워질 레퍼런스의 id까지 지우기 전 상태에서 읽는다
+  const [deleted] = await db()<{ rev: string | null; refs: string[] }[]>`
+    delete from artworks a where id = ${id} and user_id = ${user.id}
+    returning image_rev as "rev", array(select f.id::text from artwork_refs f where f.artwork_id = a.id) as refs`;
   if (!deleted) return { error: "삭제할 그림을 찾을 수 없어요." };
   // 기록이 지워지면 이미지에는 더 이상 접근할 수 없으므로, 파일 정리에 실패해도 삭제는 성공이다
   await storage()
-    .remove(IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind, deleted.rev)))
+    .remove([...IMAGE_KINDS.map((kind) => imagePath(user.id, id, kind, deleted.rev)), ...deleted.refs.map((refId) => refPath(user.id, id, refId))])
     .catch((e) => console.error("이미지 파일 정리 실패", id, e));
   revalidatePath("/", "layout");
   return {};

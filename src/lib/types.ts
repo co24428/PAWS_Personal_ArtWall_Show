@@ -3,6 +3,9 @@ import type { Categories, Medium, SizeType, Subject } from "./catalog";
 /** 이름과 프로필 사진을 보여 주는 데 필요한 값. avatar는 사진 버전이며 없으면 null. */
 export type Person = { publicId: string; nickname: string; avatar: string | null };
 
+/** 그림을 그릴 때 참고한 사진 */
+export type ArtRef = { id: string; width: number; height: number };
+
 export type Border = { color: string; width: number };
 
 export type Artwork = {
@@ -69,6 +72,6 @@ export type ReactionKind = "like" | "save" | "repost";
 export type Reactions = { likes: number; reposts: number; liked: boolean; saved: boolean; reposted: boolean };
 
 /** 홈에 흐르는 그림. longMm은 등록한 실제 크기의 긴 변. */
-export type StreamItem = ArtworkThumb & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions };
+export type StreamItem = ArtworkThumb & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[] };
 /** complete면 조건에 맞는 그림이 이 묶음에 모두 들어 있다. */
 export type StreamBatch = { items: StreamItem[]; complete: boolean };

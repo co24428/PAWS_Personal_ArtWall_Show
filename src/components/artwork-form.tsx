@@ -1,30 +1,41 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { updateArtwork } from "@/app/actions";
 import { clearGrids } from "@/lib/client/grid-cache";
-import type { Artwork } from "@/lib/types";
+import type { Artwork, ArtRef } from "@/lib/types";
 import { ArtImage } from "./art-image";
 import { BorderPicker } from "./border-picker";
 import { FormError } from "./form-error";
 import { InfoFields, type DraftInfo } from "./info-fields";
+import { RefPicker, releaseRefs, type RefDraft } from "./ref-picker";
+import { saveErrorMessage, sendRefs, toArtRefs } from "./upload/send-images";
 
-export function ArtworkForm({ artwork }: { artwork: Artwork }) {
+export function ArtworkForm({ artwork, refs: savedRefs }: { artwork: Artwork; refs: ArtRef[] }) {
   const router = useRouter();
   const [info, setInfo] = useState<DraftInfo>({
     title: artwork.title, description: artwork.description, subjects: artwork.subjects, media: artwork.media,
     sizeType: artwork.sizeType, widthMm: artwork.widthMm, heightMm: artwork.heightMm, isPublic: artwork.isPublic,
   });
   const [border, setBorder] = useState(artwork.border);
+  const [refs, setRefs] = useState<RefDraft[]>(() => savedRefs.map((r) => ({ ...r, url: `/img/${artwork.id}/ref/${r.id}` })));
+  const sent = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   const save = async () => {
     setBusy(true);
     setError(undefined);
-    const result = await updateArtwork(artwork.id, { ...info, border }).catch(() => ({ error: "저장하지 못했어요. 다시 시도해 주세요." }));
+    let result: { error?: string };
+    try {
+      await sendRefs(artwork.id, refs, sent.current);
+      result = await updateArtwork(artwork.id, { ...info, border }, toArtRefs(refs));
+    } catch (e) {
+      result = { error: saveErrorMessage(e) };
+    }
     if (!result.error) {
+      releaseRefs(refs);
       clearGrids();
       // 수정 화면이 기록에 남지 않게 해서 "뒤로"가 원래 목록으로 이어지게 한다
       return router.back();
@@ -37,6 +48,7 @@ export function ArtworkForm({ artwork }: { artwork: Artwork }) {
       <div className="mx-auto max-w-56"><ArtImage artwork={{ ...artwork, border }} kind="image" className="shadow-lg" /></div>
       <BorderPicker value={border} onChange={setBorder} />
       <InfoFields value={info} onChange={setInfo} />
+      <RefPicker value={refs} onChange={setRefs} />
       <FormError message={error} />
       <button className="btn-primary w-full" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>
     </div>

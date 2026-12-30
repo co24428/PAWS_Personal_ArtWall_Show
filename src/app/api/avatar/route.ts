@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { readJpeg } from "@/lib/jpeg-body";
 import { getCurrentUser } from "@/lib/session";
 import { avatarPath, storage } from "@/lib/storage";
 
@@ -22,10 +23,8 @@ async function replaceAvatar(userId: string, rev: string | null) {
 export async function PUT(request: Request) {
   const user = await getCurrentUser();
   if (!user) return unauthorized();
-  if (Number(request.headers.get("content-length")) > MAX_BYTES) return Response.json({ error: "파일이 너무 커요." }, { status: 413 });
-  const data = new Uint8Array(await request.arrayBuffer());
-  if (data.byteLength > MAX_BYTES) return Response.json({ error: "파일이 너무 커요." }, { status: 413 });
-  if (data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) return Response.json({ error: "JPEG 이미지가 아니에요." }, { status: 415 });
+  const data = await readJpeg(request, MAX_BYTES);
+  if (data instanceof Response) return data;
 
   const rev = randomUUID();
   await storage().put(avatarPath(user.id, rev), data);

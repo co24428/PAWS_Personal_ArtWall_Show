@@ -8,6 +8,7 @@ import { BackButton } from "@/components/back-button";
 import { Avatar } from "@/components/avatar";
 import { DeleteButton } from "@/components/delete-button";
 import { PageTransition } from "@/components/page-transition";
+import { RefButton } from "@/components/ref-button";
 import { ReactionBar } from "@/components/reaction-bar";
 import { findArtwork } from "@/lib/artworks";
 import { MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
@@ -35,10 +36,11 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
       <BackButton />
       <article className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
         <div className="flex items-start justify-center">
-          <div style={{ width: `min(100%, calc(74dvh * ${imgWidth / imgHeight}))` }}>
+          <div className="relative" style={{ width: `min(100%, calc(74dvh * ${imgWidth / imgHeight}))` }}>
             <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
               <ArtImage artwork={artwork} kind="image" className="shadow-lg" />
             </ViewTransition>
+            <RefButton artworkId={artwork.id} refs={artwork.refs} />
           </div>
         </div>
         <div>
