@@ -1,5 +1,8 @@
 import { isMedium, isSize, isSubject, NO_CATEGORIES, cleanCategories, SIZES } from "./catalog.ts";
+import { isDate, today } from "./dates.ts";
 import { isFrame } from "./frames.ts";
+import { isTopic } from "./topics.ts";
+import { toLight, toMaterial } from "./wall-look.ts";
 import type { ArtRef, ArtworkInfo, Border, LibraryInput, Wall, WallItem } from "./types.ts";
 
 // 브라우저가 보낸 값을 서버에서 검사한다. 형식이 틀리면 null 또는 오류 문구를 돌려준다.
@@ -34,12 +37,15 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
     [widthMm, heightMm] = SIZES[v.sizeType].mm;
   }
 
+  // 새 버전이 나오기 전에 열어 둔 화면은 그린 날을 보내지 않는다
+  const drawnOn = v.drawnOn ?? today();
+  if (!isDate(drawnOn) || drawnOn > today()) return { error: "그린 날을 다시 골라 주세요." };
   const border = parseBorder(v.border);
   if (!border) return { error: "테두리 값을 확인해 주세요." };
   return {
     info: {
       title, description, subjects: [...new Set(v.subjects)], media: [...new Set(v.media)], sizeType: v.sizeType,
-      widthMm, heightMm, isPublic: v.isPublic !== false, refsPrivate: v.refsPrivate === true, border,
+      widthMm, heightMm, isPublic: v.isPublic !== false, refsPrivate: v.refsPrivate === true, border, drawnOn, topic: isTopic(v.topic) ? v.topic : null,
     },
   };
 }
@@ -83,7 +89,7 @@ export function parseWall(v: unknown): Wall | null {
     seen.add(item.artworkId);
     items.push({ artworkId: item.artworkId, x: item.x, y: item.y, width: item.width, rotation: item.rotation, frame: isFrame(item.frame) ? item.frame : null });
   }
-  return { title, isPublic: v.isPublic !== false, width, height, background, mode, gridCols, gridMargin, items };
+  return { title, isPublic: v.isPublic !== false, width, height, background, material: toMaterial(v.material), light: toLight(v.light), mode, gridCols, gridMargin, items };
 }
 
 export function parseLibrary(v: unknown): { library: LibraryInput } | { error: string } {

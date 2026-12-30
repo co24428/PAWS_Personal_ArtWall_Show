@@ -14,7 +14,7 @@ export default async function EditArtworkPage({ params }: PageProps<"/a/[id]/edi
   return (
     <PageTransition>
       <div className="mx-auto -mt-[calc(1rem+env(safe-area-inset-top))] max-w-xl md:-mt-6">
-        <ArtworkForm artwork={artwork} refs={artwork.refs} />
+        <ArtworkForm artwork={artwork} refs={artwork.refs} steps={artwork.steps} />
       </div>
     </PageTransition>
   );

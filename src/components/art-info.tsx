@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
 import { STILL } from "@/lib/transitions";
+import { TOPICS } from "@/lib/topics";
 import type { Artwork, ArtRef, Reactions } from "@/lib/types";
 import { Avatar } from "./avatar";
 import { ReactionBar } from "./reaction-bar";
-import { RefButton } from "./ref-button";
+import { RefButton, StepButton } from "./photo-stack";
 
-type Item = Pick<Artwork, "id" | "title" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "createdAt" | "owner" | "refsPrivate"> & { isMine: boolean; refs: ArtRef[] };
+type Item = Pick<Artwork, "id" | "rev" | "imgWidth" | "imgHeight" | "topic" | "title" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "createdAt" | "owner" | "refsPrivate"> & { isMine: boolean; refs: ArtRef[]; steps: ArtRef[] };
 
 /** 크게 본 그림 아래의 제목, 레퍼런스, 작가, 반응 */
 export function ArtInfo({ item, reactions, onReactions, refresh, heading: Heading = "h2" }: {
@@ -32,7 +33,11 @@ export function ArtInfo({ item, reactions, onReactions, refresh, heading: Headin
               </Fragment>
             ))}
           </p>
+          {item.topic !== null && (
+            <Link href={`/home?topic=${item.topic}`} transitionTypes={STILL} className="-mb-2 inline-block py-2 text-[0.9375rem] text-accent">주제 · {TOPICS[item.topic]}</Link>
+          )}
         </div>
+        <StepButton artwork={item} steps={item.steps} />
         <RefButton artworkId={item.id} refs={item.refs} isPrivate={item.refsPrivate} />
       </div>
       <Link href={item.isMine ? "/me" : `/u/${owner.publicId}`} transitionTypes={["push"]} aria-label={`${owner.nickname} 페이지`} className="press-soft flex min-h-11 items-center gap-3">

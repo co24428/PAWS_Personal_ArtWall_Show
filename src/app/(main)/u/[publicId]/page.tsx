@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { ArtworkGrid } from "@/components/artwork-grid";
+import { CalendarIcon } from "@/components/icons";
 import { LibraryList } from "@/components/library-list";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
@@ -26,7 +28,9 @@ export default async function UserPage({ params }: PageProps<"/u/[publicId]">) {
   ]);
   return (
     <PageTransition>
-      <ProfileHeader profile={profile} count={count} left={<BackButton />} />
+      <ProfileHeader profile={profile} count={count} left={<BackButton />}
+        right={<Link href={`/u/${profile.publicId}/calendar`} transitionTypes={["push"]} aria-label="그림 달력" className="btn-round text-accent"><CalendarIcon /></Link>}
+      />
       <ProfileTabs
         tabs={[
           {

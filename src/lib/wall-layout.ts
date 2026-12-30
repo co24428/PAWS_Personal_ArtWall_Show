@@ -15,7 +15,7 @@ type Point = { x: number; y: number };
 
 export const emptyWall = (preset: keyof typeof PRESETS): Wall => {
   const { width, height, gridCols } = PRESETS[preset];
-  return { title: "새 전시", isPublic: true, width, height, gridCols, gridMargin: 40, background: "#ece9e0", mode: "grid", items: [] };
+  return { title: "새 전시", isPublic: true, width, height, gridCols, gridMargin: 40, background: "#ece9e0", material: "paint", light: "none", mode: "grid", items: [] };
 };
 
 /** 정사각형 칸으로 된 격자. 남는 세로 공간은 위아래로 나눈다. */

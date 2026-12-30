@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { CATEGORY_GROUPS, NO_CATEGORIES, type Categories } from "@/lib/catalog";
+import { today } from "@/lib/dates";
+import { topicOfMonth, TOPICS } from "@/lib/topics";
+import { STILL } from "@/lib/transitions";
 import { ArtStream } from "@/lib/client/art-stream";
 import type { Reactions, StreamItem } from "@/lib/types";
 import { ArtImage } from "../art-image";
 import { FilterSheet } from "../filter-sheet";
-import { FilterIcon } from "../icons";
+import { CloseIcon, DiceIcon, FilterIcon } from "../icons";
 import { Range } from "../range";
+import { TopicSheet } from "./topic-sheet";
 import { ArtViewer } from "./art-viewer";
 
 const THUMB_SIDE = 640;
@@ -18,13 +23,17 @@ const DEFAULT_SPEED = 45;
 const pixelsPerSecond = (dial: number) => 8 + dial * 1.3;
 const EMPTY = { columns: [], status: "loading" as const };
 
-export function ArtStreamView() {
+/** topic이 있으면 그 주제로 그린 그림만 흐른다. 주소에 남겨 두어 그림의 주제를 눌러도 이어진다. */
+export function ArtStreamView({ topic }: { topic: number | null }) {
+  const router = useRouter();
+  const month = today().slice(0, 7);
   const [stream] = useState(() => new ArtStream());
   const { columns, status } = useSyncExternalStore(stream.subscribe, stream.getSnapshot, () => EMPTY);
   const [paused, setPaused] = useState(false);
   const [dial, setDial] = useState(DEFAULT_SPEED);
   const [filter, setFilter] = useState<Categories>(NO_CATEGORIES);
   const [filtering, setFiltering] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [opened, setOpened] = useState<{ item: StreamItem; origin: HTMLElement } | null>(null);
   const [changed, setChanged] = useState<ReadonlyMap<string, Reactions>>(new Map());
   const [focused, setFocused] = useState(false);
@@ -33,7 +42,16 @@ export function ArtStreamView() {
   const track = useRef<HTMLUListElement>(null);
   const count = filter.subjects.length + filter.media.length;
 
-  const query = new URLSearchParams(CATEGORY_GROUPS.flatMap(({ key, param }) => filter[key].map((v) => [param, v]))).toString();
+  const params = new URLSearchParams(CATEGORY_GROUPS.flatMap(({ key, param }) => filter[key].map((v) => [param, v])));
+  if (topic !== null) params.set("topic", String(topic));
+  const query = params.toString();
+  const setTopic = (next: number | null) => router.replace(next === null ? "/home" : `/home?topic=${next}`, { transitionTypes: STILL });
+  // 크게 본 그림에서 주제를 누르면 그림을 닫고 그 주제를 보여 준다
+  const [shownTopic, setShownTopic] = useState(topic);
+  if (shownTopic !== topic) {
+    setShownTopic(topic);
+    setOpened(null);
+  }
   useEffect(() => stream.open(query), [stream, query]);
 
   useLayoutEffect(() => {
@@ -66,7 +84,7 @@ export function ArtStreamView() {
   };
 
   // 멈춰 두었을 때도 손으로 넘긴 뒤의 미끄러짐은 이어진다
-  const moving = !opened && !filtering && !focused && !dragging;
+  const moving = !opened && !filtering && !choosing && !focused && !dragging;
   const speed = paused ? 0 : pixelsPerSecond(dial);
   useEffect(() => {
     if (!moving) return;
@@ -159,7 +177,9 @@ export function ArtStreamView() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-10 text-center text-muted md:pl-65" role="status">
             {status === "loading" && "그림을 거는 중…"}
             {status === "error" && <>그림을 불러오지 못했어요.<button className="btn-quiet" onClick={() => stream.retry()}>다시 시도</button></>}
-            {status === "empty" && (count
+            {status === "empty" && (topic !== null
+              ? <>이 주제로 그린 그림이 아직 없어요. 첫 그림을 걸어 보세요.<Link href={`/upload?topic=${topic}`} transitionTypes={["up"]} className="btn-primary">이 주제로 올리기</Link><button className="btn-quiet" onClick={() => setTopic(null)}>모두 보기</button></>
+              : count
               ? <>고른 조건에 맞는 그림이 아직 없어요.<button className="btn-quiet" onClick={() => setFilter(NO_CATEGORIES)}>모두 보기</button></>
               : <>아직 공개된 그림이 없어요.<Link href="/upload" transitionTypes={["up"]} className="btn-primary">첫 그림 올리기</Link></>)}
           </div>
@@ -167,6 +187,16 @@ export function ArtStreamView() {
       </div>
 
       <h1 className="large-title absolute top-[calc(1rem+env(safe-area-inset-top))] left-5 md:sr-only">홈</h1>
+      <div className={`press-soft glass absolute top-[calc(1rem+env(safe-area-inset-top))] right-17.5 flex h-11 max-w-[calc(100%-9.5rem)] items-center rounded-full md:right-auto md:left-65 md:max-w-sm ${topic !== null ? "bg-accent! text-white" : ""}`}>
+        <button onClick={() => setChoosing(true)} aria-haspopup="dialog" className={`flex h-11 min-w-0 items-center gap-2 pl-3 text-left ${topic !== null ? "pr-1" : "pr-4"}`}>
+          <DiceIcon className={`size-6 shrink-0 ${topic !== null ? "" : "text-accent"}`} />
+          <span className="min-w-0 leading-4">
+            <span className={`block text-[0.6875rem] font-medium ${topic !== null ? "opacity-80" : "text-muted"}`}>{topic === null || topic === topicOfMonth(month) ? "이달의 주제" : "모아 보는 주제"}</span>
+            <span className="block truncate text-sm font-semibold">{TOPICS[topic ?? topicOfMonth(month)]}</span>
+          </span>
+        </button>
+        {topic !== null && <button aria-label="주제 지우기" onClick={() => setTopic(null)} className="grid size-11 shrink-0 place-items-center"><CloseIcon className="size-3.5" /></button>}
+      </div>
       <button
         onClick={() => setFiltering(true)} aria-haspopup="dialog" aria-label={count ? `필터 ${count}개` : "필터"}
         className={`btn-round absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 ${count ? "bg-accent! text-white" : ""}`}
@@ -183,6 +213,7 @@ export function ArtStreamView() {
         <Range aria-label="흐르는 속도" min={0} max={100} value={dial} onValue={changeSpeed} className="touch-none!" />
         <span aria-hidden className="shrink-0 whitespace-nowrap">빠르게</span>
       </div>
+      <TopicSheet open={choosing} month={month} topic={topic} onPick={setTopic} onClose={() => setChoosing(false)} />
       <FilterSheet open={filtering} groups={["subjects", "media"]} value={filter} onChange={setFilter} onClose={() => setFiltering(false)} />
       {opened && (
         <ArtViewer

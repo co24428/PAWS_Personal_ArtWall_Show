@@ -23,6 +23,7 @@ test("잘못된 그림 정보는 거절한다", () => {
   for (const bad of [
     { subjects: ["constructor"] }, { subjects: [] }, { media: [] }, { media: ["pen", "x"] }, { sizeType: "custom", widthMm: 0 },
     { border: { color: "red", width: 1 } }, { border: { color: "#000000", width: 50 } }, { title: "가".repeat(61) },
+    { drawnOn: "2026-02-30" }, { drawnOn: "2999-01-01" },
   ]) assert.ok("error" in parseInfo({ ...info, ...bad }), JSON.stringify(bad));
   assert.ok("error" in parseInfo(null));
 });

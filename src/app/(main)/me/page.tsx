@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { ArtworkGrid } from "@/components/artwork-grid";
+import { CalendarIcon } from "@/components/icons";
 import { LibraryList } from "@/components/library-list";
 import { Menu } from "@/components/menu";
 import { Notice } from "@/components/notice";
@@ -27,6 +28,7 @@ export default async function MyPage() {
     <PageTransition>
       <ProfileHeader
         profile={user} count={count}
+        left={<Link href="/me/calendar" transitionTypes={["push"]} aria-label="그림 달력" className="btn-round text-accent"><CalendarIcon /></Link>}
         right={
           <Menu>
             <Link href="/me/edit" transitionTypes={["push"]} className="menu-item">프로필 편집</Link>

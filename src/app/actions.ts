@@ -10,9 +10,11 @@ import { requireEnv } from "@/lib/env";
 import { isImageSize, isUuid, parseBorder, parseInfo, parseLibrary, parseRefs, parseWall } from "@/lib/parse";
 import { createSession, destroySession, requireUser } from "@/lib/session";
 import { IMAGE_KINDS, imagePath, refPath, storage } from "@/lib/storage";
+import { addGuestEntry, removeGuestEntry } from "@/lib/guestbook";
 import { insertWall } from "@/lib/walls";
 import { addToMatchingLibraries, matchingLibraries, saveLibrary as storeLibrary } from "@/lib/libraries";
-import type { ArtRef, ArtworkInfo, Border, LibraryInput, Wall } from "@/lib/types";
+import { parseDoodle } from "@/lib/doodle";
+import type { ArtRef, ArtworkInfo, Border, Doodle, LibraryInput, Wall } from "@/lib/types";
 import {
   bioError, codeError, field, nicknameError, parseLink, publicIdError,
 } from "@/lib/validation";
@@ -119,23 +121,32 @@ export async function logout() {
 
 const infoColumns = (info: ArtworkInfo) => ({
   title: info.title, description: info.description, subjects: info.subjects, media: info.media,
-  size_type: info.sizeType, width_mm: info.widthMm, height_mm: info.heightMm, is_public: info.isPublic, refs_private: info.refsPrivate,
+  size_type: info.sizeType, width_mm: info.widthMm, height_mm: info.heightMm, is_public: info.isPublic, refs_private: info.refsPrivate, drawn_on: info.drawnOn, topic: info.topic,
   border_color: info.border.color, border_width: info.border.width,
 });
 
 export type NewArtwork = {
-  id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object; refs: ArtRef[];
+  id: string; info: ArtworkInfo; imgWidth: number; imgHeight: number; editParams: object; refs: ArtRef[]; steps: ArtRef[];
 };
 
 const isEditParams = (v: unknown) => typeof v === "object" && v !== null && JSON.stringify(v).length <= 2000;
 
-/** 레퍼런스를 refs 그대로 맞춘다. 빠진 것의 id를 돌려주므로, 저장이 끝난 뒤 파일을 지운다. */
-async function syncRefs(sql: postgres.TransactionSql, artworkId: string, refs: ArtRef[]): Promise<string[]> {
+type Photo = ArtRef & { kind: "ref" | "step" };
+
+/** 레퍼런스와 과정 사진을 확인해 한 목록으로 합친다. 형식이 틀리면 null. */
+function parsePhotos(refs: unknown, steps: unknown): Photo[] | null {
+  const [a, b] = [parseRefs(refs), parseRefs(steps)];
+  if (!a || !b || a.some((r) => b.some((s) => s.id === r.id))) return null;
+  return [...a.map((r) => ({ ...r, kind: "ref" as const })), ...b.map((r) => ({ ...r, kind: "step" as const }))];
+}
+
+/** 사진을 refs 그대로 맞춘다. 빠진 것의 id를 돌려주므로, 저장이 끝난 뒤 파일을 지운다. */
+async function syncRefs(sql: postgres.TransactionSql, artworkId: string, refs: Photo[]): Promise<string[]> {
   const removed = await sql<{ id: string }[]>`
     delete from artwork_refs where artwork_id = ${artworkId} and not (id = any(${refs.map((r) => r.id)}::uuid[])) returning id`;
   if (refs.length) {
     await sql`
-      insert into artwork_refs ${sql(refs.map((r, position) => ({ artwork_id: artworkId, id: r.id, position, width: r.width, height: r.height })))}
+      insert into artwork_refs ${sql(refs.map((r, position) => ({ artwork_id: artworkId, id: r.id, kind: r.kind, position, width: r.width, height: r.height })))}
       on conflict (artwork_id, id) do update set position = excluded.position`;
   }
   return removed.map((r) => r.id);
@@ -155,8 +166,8 @@ export async function createArtwork(input: NewArtwork): Promise<{ error?: string
   if (!isUuid(id) || !isImageSize(imgWidth, imgHeight) || !isEditParams(editParams)) {
     return { error: "잘못된 요청이에요." };
   }
-  const refs = parseRefs(input.refs);
-  if (!refs) return { error: "레퍼런스를 다시 골라 주세요." };
+  const refs = parsePhotos(input.refs, input.steps);
+  if (!refs) return { error: "레퍼런스와 과정 사진을 다시 골라 주세요." };
   const uploaded = await Promise.all(IMAGE_KINDS.map((kind) => storage().exists(imagePath(user.id, id, kind))));
   if (uploaded.includes(false) || !(await refsUploaded(user.id, id, refs))) return { error: "이미지가 다 올라가지 않았어요. 다시 저장해 주세요." };
 
@@ -175,14 +186,14 @@ export async function createArtwork(input: NewArtwork): Promise<{ error?: string
   return {};
 }
 
-export async function updateArtwork(id: string, input: ArtworkInfo, inputRefs: ArtRef[]): Promise<{ error?: string }> {
+export async function updateArtwork(id: string, input: ArtworkInfo, inputRefs: ArtRef[], inputSteps: ArtRef[]): Promise<{ error?: string }> {
   const user = await requireUser();
   const parsed = parseInfo(input);
   if ("error" in parsed) return parsed;
   if (!isUuid(id)) return { error: "잘못된 요청이에요." };
-  const refs = parseRefs(inputRefs);
-  if (!refs) return { error: "레퍼런스를 다시 골라 주세요." };
-  if (!(await refsUploaded(user.id, id, refs))) return { error: "레퍼런스가 다 올라가지 않았어요. 다시 저장해 주세요." };
+  const refs = parsePhotos(inputRefs, inputSteps);
+  if (!refs) return { error: "레퍼런스와 과정 사진을 다시 골라 주세요." };
+  if (!(await refsUploaded(user.id, id, refs))) return { error: "사진이 다 올라가지 않았어요. 다시 저장해 주세요." };
   const removed = await db().begin(async (sql) => {
     const before = await matchingLibraries(sql, user.id, id);
     const updated = await sql`
@@ -297,5 +308,27 @@ export async function deleteWall(id: string): Promise<{ error?: string }> {
   const deleted = await db()`delete from walls where id = ${id} and user_id = ${user.id}`;
   if (!deleted.count) return { error: "삭제할 전시를 찾을 수 없어요." };
   revalidatePath("/", "layout");
+  return {};
+}
+
+/** 전시에 한 줄이나 낙서를 남긴다. */
+export async function signGuestbook(wallId: string, input: { body?: string; doodle?: Doodle }): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const body = typeof input?.body === "string" ? input.body.normalize("NFC").replace(/\s+/g, " ").trim() : "";
+  const doodle = body ? null : parseDoodle(input?.doodle);
+  if (!isUuid(wallId) || (!body && !doodle)) return { error: "한 줄을 쓰거나 낙서를 그려 주세요." };
+  if ([...body].length > 60) return { error: "60자까지 쓸 수 있어요." };
+  const error = await addGuestEntry(user.id, wallId, body || null, doodle);
+  if (error) return { error };
+  revalidatePath(`/wall/${wallId}`);
+  return {};
+}
+
+/** 쓴 사람과 전시 주인이 지울 수 있다. */
+export async function eraseGuestbook(wallId: string, id: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (!isUuid(id) || !isUuid(wallId)) return { error: "잘못된 요청이에요." };
+  if (!(await removeGuestEntry(user.id, id))) return { error: "이미 지워졌거나 지울 수 없는 글이에요." };
+  revalidatePath(`/wall/${wallId}`);
   return {};
 }

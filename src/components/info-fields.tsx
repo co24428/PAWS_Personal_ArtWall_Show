@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { entries, MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
+import { today } from "@/lib/dates";
 import type { ArtworkInfo } from "@/lib/types";
 import { Chip } from "./chip";
+import { TopicChips } from "./topic-chips";
 import { Switch } from "./switch";
 
 export const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -48,7 +50,12 @@ export function InfoFields({ value, onChange, thumb }: { value: DraftInfo; onCha
           </div>
         )}
       </div>
-      <div className="card px-4.5">
+      <Group label="주제"><TopicChips value={value.topic} onChange={(topic) => set({ topic })} /></Group>
+      <div className="card divide-y divide-line px-4.5">
+        <label className="flex h-14 items-center justify-between gap-3">
+          그린 날
+          <input type="date" required min="1900-01-01" max={today()} value={value.drawnOn} onChange={(e) => e.target.value && set({ drawnOn: e.target.value })} className="h-11 bg-transparent text-right text-base" />
+        </label>
         <Switch label="공개" hint={value.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={value.isPublic} onChange={(isPublic) => set({ isPublic })} />
       </div>
     </div>

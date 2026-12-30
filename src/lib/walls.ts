@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { isUuid } from "./parse";
+import { toLight, toMaterial } from "./wall-look";
 import type { ArtworkThumb, Exhibition, ExhibitionPage, Wall, WallItem } from "./types";
 
 type Row = Omit<ExhibitionPage, "wall" | "artworks"> & Omit<Wall, "items" | "title" | "isPublic"> & {
@@ -11,7 +12,7 @@ type Row = Omit<ExhibitionPage, "wall" | "artworks"> & Omit<Wall, "items" | "tit
 const columns = (viewerId: string) => db()`
   w.id, w.title, w.is_public as "ownPublic", w.is_public and coalesce(l.is_public, true) as "isPublic",
   case when l.id is not null then json_build_object('id', l.id, 'title', l.title) end as library,
-  w.width, w.height, w.background, w.mode, w.grid_cols as "gridCols", w.grid_margin as "gridMargin",
+  w.width, w.height, w.background, w.material, w.light, w.mode, w.grid_cols as "gridCols", w.grid_margin as "gridMargin",
   w.user_id = ${viewerId} as "isMine",
   json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
   coalesce((
@@ -28,12 +29,12 @@ const columns = (viewerId: string) => db()`
 const from = () => db()`walls w join users u on u.id = w.user_id left join libraries l on l.id = w.library_id`;
 
 /** 비공개 라이브러리에 속한 전시도 함께 숨긴다. */
-const canSee = (viewerId: string) => db()`(w.user_id = ${viewerId} or (w.is_public and coalesce(l.is_public, true)))`;
+export const canSee = (viewerId: string) => db()`(w.user_id = ${viewerId} or (w.is_public and coalesce(l.is_public, true)))`;
 
-function toPage({ width, height, background, mode, gridCols, gridMargin, ownPublic, hung, ...rest }: Row): ExhibitionPage {
+function toPage({ width, height, background, material, light, mode, gridCols, gridMargin, ownPublic, hung, ...rest }: Row): ExhibitionPage {
   return {
     ...rest,
-    wall: { title: rest.title, isPublic: ownPublic, width, height, background, mode, gridCols, gridMargin, items: hung.map((h) => h.item) },
+    wall: { title: rest.title, isPublic: ownPublic, width, height, background, material: toMaterial(material), light: toLight(light), mode, gridCols, gridMargin, items: hung.map((h) => h.item) },
     artworks: hung.map((h) => h.artwork),
   };
 }
@@ -54,7 +55,7 @@ export async function findExhibition(viewerId: string, id: string): Promise<Exhi
 }
 
 const settings = (wall: Wall) => ({
-  title: wall.title, is_public: wall.isPublic, width: wall.width, height: wall.height, background: wall.background,
+  title: wall.title, is_public: wall.isPublic, width: wall.width, height: wall.height, background: wall.background, material: wall.material, light: wall.light,
   mode: wall.mode, grid_cols: wall.gridCols, grid_margin: wall.gridMargin,
 });
 

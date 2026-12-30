@@ -8,7 +8,9 @@ import { DeleteButton } from "@/components/delete-button";
 import { Menu } from "@/components/menu";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
+import { Guestbook } from "@/components/guestbook/guestbook";
 import { WallView } from "@/components/wall/wall-view";
+import { listGuestbook } from "@/lib/guestbook";
 import { requireUser } from "@/lib/session";
 import { findExhibition } from "@/lib/walls";
 
@@ -21,6 +23,8 @@ export async function generateMetadata({ params }: PageProps<"/wall/[id]">): Pro
 export default async function WallPage({ params }: PageProps<"/wall/[id]">) {
   const exhibition = await load((await params).id);
   if (!exhibition) notFound();
+  const user = await requireUser();
+  const entries = await listGuestbook(user.id, exhibition.id);
   const { id, title, isMine, isPublic, library, owner, wall, artworks } = exhibition;
   return (
     <PageTransition>
@@ -42,6 +46,7 @@ export default async function WallPage({ params }: PageProps<"/wall/[id]">) {
       {artworks.length ? <WallView wall={wall} artworks={artworks} /> : (
         <Notice title="아직 비어 있는 벽이에요">{isMine && <Link href={`/wall/${id}/edit`} transitionTypes={["up"]} className="btn-primary mt-4">그림 걸기</Link>}</Notice>
       )}
+      <Guestbook wallId={id} entries={entries} viewerId={user.publicId} />
     </PageTransition>
   );
 }

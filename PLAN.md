@@ -57,6 +57,7 @@
 - P0: 등록한 실제 크기에 비례해 표시(크기를 안 적으면 엽서로 봄). 작은 그림은 위아래로 쌓고, 크게 보이는 그림은 고화질 이미지를 사용
 - P0: 하단에 속도 막대(느리게~빠르게, 마지막 속도 기억), 일시정지, 필터(대상·재료). 기기에서 "동작 줄이기"를 켜면 멈춘 채로 시작
 - P0: 그림을 누르면 커지며 위에 뜨고, 아래에 제목·분류·레퍼런스·작가(누르면 유저 페이지)·올린 날짜·반응 표시. 아래로 끌면 닫힘
+- P0: 이달의 주제. 매달 바뀌는 주제 하나를 홈에 보여 주고, 누르면 그 주제로 그린 그림만 함께 흐름. 그릴 거리가 떠오르지 않으면 20면 주사위를 굴려 주제를 받음(달마다 스무 가지가 바뀜). 받은 주제는 기억해 두었다가 올릴 때 고를 수 있음
 - P0: 반응은 좋아요(수 공개), 관심(나만 봄, 내 그림의 `관심` 탭), 리포스트(수 공개, 유저 페이지의 `리포스트` 탭). 내 그림에는 좋아요만 가능
 - 비공개로 바뀐 그림은 다른 사람의 관심·리포스트에서도 숨김
 
@@ -103,6 +104,10 @@
 **5단계: 정보 입력**
 - P0: 대상·재료·크기([4장](#4-카테고리)), 제목·설명(선택), 공개 여부
 - P0: 직전에 고른 재료와 크기를 기본값으로 채움
+- P0: 주제(선택)와 그린 날(기본값은 오늘)
+
+**과정 기록 (선택)**
+- P0: 스케치부터 완성까지 단계별 사진을 최대 8장, 순서를 바꿀 수 있음. 크게 본 화면의 `과정`을 누르면 차례로 넘어가고 마지막에 완성 그림이 나옴
 
 **레퍼런스 (선택)**
 - P0: 정보 입력 단계에서 참고한 사진을 최대 8장 첨부. 이미 올린 그림은 정보 수정에서 추가·삭제
@@ -128,7 +133,8 @@
 - P0: 현재 기기에 맞는 프리셋이 처음 기본값
 - P0: 폭과 높이를 직접 조정. 줄여서 그림이 밖으로 나가면 미리 알리고 안쪽으로 이동
 - P0: 화면보다 큰 벽은 `화면 맞춤` 보기와 확대·이동으로 감상
-- P0: 벽 배경색 몇 가지. P1: 벽지·콘크리트 등 질감
+- P0: 벽 배경색과 재질(페인트, 줄무늬 벽지, 꽃무늬 벽지, 벽돌, 콘크리트). 재질은 고른 벽 색으로 물듦
+- P0: 조명(없음, 아침, 낮, 노을, 밤, 지금 시간). 밤에는 그림마다 조명이 켜지고, `지금 시간`은 보는 사람의 시계를 따름
 
 **그림 배치**
 - P0: 하단 서랍의 내 그림을 벽으로 끌거나 탭해서 추가
@@ -140,6 +146,10 @@
 - P0: 자동 저장, 실행 취소
 - P1: 정렬 안내선, 그림자, 이미지로 내보내기
 - **[제안]** P2: 입력한 실제 크기 비율대로 걸기
+
+**방명록**
+- P0: 전시를 볼 수 있는 사람이 한 줄(60자)이나 작은 낙서를 남김. 한 사람이 전시마다 20개까지
+- P0: 쓴 사람과 전시 주인이 지울 수 있음
 
 **규칙**
 - 자유 모드에서 격자 모드로 돌아가도 기존 배치는 유지하고, `격자로 정렬`을 눌렀을 때만 재배치
@@ -161,6 +171,12 @@
 - 그림의 분류를 고쳐 카테고리와 맞지 않게 되면 카테고리별 라이브러리에서 빠짐
 - 비공개 라이브러리와 비공개 그림은 다른 사람에게 보이지 않음
 - 라이브러리를 삭제해도 그림은 남음
+
+### 3.4.1 그림 달력
+
+- P0: 내 그림과 유저 페이지의 달력 버튼. 그린 날 칸에 그날의 그림이 채워지고, 누르면 그날 그림을 모두 봄
+- P0: `년` 보기는 열두 달을 작은 칸으로 한눈에 표시
+- 연속 기록이나 목표는 세지 않음
 
 ### 3.5 유저 검색
 
@@ -203,15 +219,16 @@ users          id, code_hash, public_id(고유), nickname, bio, link, avatar_rev
 sessions       token_hash, user_id, expires_at
 entry_attempts ip_hash, created_at           ← 코드 추측 제한
 artworks       id, user_id, title, description, subjects[], media[],
-               size_type, width_mm, height_mm, is_public, refs_private, img_width, img_height, image_rev,
+               size_type, width_mm, height_mm, is_public, refs_private, drawn_on, topic, img_width, img_height, image_rev,
                border_color, border_width, edit_params(꼭짓점·비율·회전·보정값),
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at
 library_items  library_id, artwork_id
-artwork_refs   artwork_id, id, position, width, height
+artwork_refs   artwork_id, id, kind(ref·step), position, width, height
 reactions      user_id, artwork_id, kind(like·save·repost), created_at
-walls          id, user_id, library_id, title, is_public, width, height, background,
+walls          id, user_id, library_id, title, is_public, width, height, background, material, light,
                mode, grid_cols, grid_margin, created_at, updated_at
+guestbook      id, wall_id, user_id, body 또는 doodle(선의 좌표), created_at
 wall_items     wall_id, artwork_id, x, y, width, rotation, frame, z_index
 ```
 
@@ -268,7 +285,7 @@ wall_items     wall_id, artwork_id, x, y, width, rotation, frame, z_index
 
 ## 9. 이번에 하지 않는 것
 
-댓글, 팔로우, 알림, 그림 판매, 여러 명이 함께 꾸미는 벽, 3D 전시관, 네이티브 앱
+그림 댓글, 팔로우, 알림, 그림 판매, 여러 명이 함께 꾸미는 벽, 3D 전시관, 네이티브 앱
 
 ## 10. 정식 오픈 전에 필요한 것
 

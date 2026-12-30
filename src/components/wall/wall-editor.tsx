@@ -3,7 +3,7 @@
 import Konva from "konva";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Layer, Rect, Stage, Transformer } from "react-konva";
+import { Image as KonvaImage, Layer, Rect, Stage, Transformer } from "react-konva";
 import type { ArtworkThumb, FrameId, Wall } from "@/lib/types";
 import {
   addItem, alignToGrid, changeSettings, dropItem, gridOf, isAligned, isInside, moveLayer, PRESETS, setFrame, WALL_COLORS, type LayerMove,
@@ -15,7 +15,10 @@ import { CheckIcon, FitIcon, MinusIcon, PlusIcon, RedoIcon, UndoIcon } from "../
 import { RangeRow } from "../range";
 import { Segmented } from "../segmented";
 import { Switch } from "../switch";
-import { ArtNode } from "./art-node";
+import { LIGHT_IDS, LIGHTS, lightSvg, MATERIAL_IDS, MATERIALS, materialSrc, svgUrl, wallStyle } from "@/lib/wall-look";
+import { Chip } from "../chip";
+import { useShine } from "./wall-light";
+import { ArtNode, useImage } from "./art-node";
 import { FramePicker } from "./frame-picker";
 import { useAutosave } from "./use-autosave";
 import { useHistory } from "./use-history";
@@ -51,6 +54,11 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
   const ratios = useMemo(() => new Map(artworks.map((a) => [a.id, a.imgHeight / a.imgWidth])), [artworks]);
   const hung = new Set(wall.items.map((i) => i.artworkId));
   const selection = selected && hung.has(selected) ? selected : null;
+  const shine = useShine(wall.light);
+  const lightUrl = useMemo(() => shine && svgUrl(lightSvg(wall, shine, ratios)), [wall, shine, ratios]);
+  const lightImage = useImage(lightUrl);
+  const texture = useImage(materialSrc(wall.material));
+  const tile = MATERIALS[wall.material].tile;
   const grid = wall.mode === "grid" ? gridOf(wall) : null;
 
   useLayoutEffect(() => {
@@ -219,6 +227,12 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
           >
             <Layer listening={false}>
               <Rect width={wall.width} height={wall.height} fill={wall.background} shadowColor="#000" cornerRadius={wall.width * 0.012} shadowOpacity={0.16} shadowBlur={40} shadowOffsetY={16} />
+              {tile && texture && (
+                <Rect
+                  width={wall.width} height={wall.height} cornerRadius={wall.width * 0.012} fillPatternImage={texture}
+                  fillPatternScaleX={tile[0] / texture.width} fillPatternScaleY={tile[1] / texture.height} perfectDrawEnabled={false}
+                />
+              )}
               {grid && Array.from({ length: grid.count }, (_, i) => {
                 const c = grid.center(i);
                 return (
@@ -241,6 +255,11 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
                   />
                 );
               })}
+            </Layer>
+            <Layer listening={false}>
+              {shine && lightImage && <KonvaImage image={lightImage} width={wall.width} height={wall.height} perfectDrawEnabled={false} />}
+            </Layer>
+            <Layer>
               <Transformer
                 ref={transformer} keepRatio flipEnabled={false} resizeEnabled={wall.mode === "free"} rotateEnabled={wall.mode === "free"}
                 enabledAnchors={["bottom-right"]} rotationSnaps={[0, 90, 180, 270]} rotationSnapTolerance={3}
@@ -310,6 +329,22 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
                 ))}
               </div>
             </Row>
+            <div role="group" aria-label="벽 재질" className="py-3">
+              <p className="mb-2">재질</p>
+              <div className="no-scrollbar -mx-6 flex gap-2.5 overflow-x-auto px-6 pb-1 md:mx-0 md:grid md:grid-cols-3 md:px-0.5">
+                {MATERIAL_IDS.map((material) => (
+                  <button key={material} aria-pressed={wall.material === material} onClick={() => commit((w) => ({ ...w, material }))} className="press w-19 shrink-0 text-center text-xs font-medium whitespace-nowrap md:w-full">
+                    <span className={`mb-1.5 block h-14 rounded-xl shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.2)] ${wall.material === material ? "outline-2 outline-offset-1 outline-accent" : ""}`} style={wallStyle({ background: wall.background, material, width: 420, height: 310 })} />
+                    <span className={wall.material === material ? "text-accent" : ""}>{MATERIALS[material].name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div role="group" aria-label="조명" className="py-3">
+              <p className="mb-2">조명</p>
+              <div className="flex flex-wrap gap-2">{LIGHT_IDS.map((light) => <Chip key={light} active={wall.light === light} onClick={() => commit((w) => ({ ...w, light }))}>{LIGHTS[light]}</Chip>)}</div>
+              {wall.light === "auto" && <p className="mt-2 text-sm text-muted">보는 사람의 시간에 맞춰 아침, 낮, 노을, 밤으로 바뀌어요.</p>}
+            </div>
             {wall.mode === "grid" && (
               <>
                 <RangeRow name="열 수" aria-label="열 수" min={1} max={12} value={wall.gridCols} onValue={(gridCols) => commit((w) => changeSettings(w, { gridCols }, ratios), "cols")} />

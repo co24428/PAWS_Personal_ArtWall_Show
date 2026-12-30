@@ -9,7 +9,7 @@ import type { ArtworkThumb, WallItem } from "@/lib/types";
 
 const THUMB_SIDE = 640;
 
-function useImage(src: string | null) {
+export function useImage(src: string | null) {
   const [image, setImage] = useState<HTMLImageElement>();
   useEffect(() => {
     if (!src) return;
@@ -19,7 +19,7 @@ function useImage(src: string | null) {
     img.decode().then(() => active && setImage(img), () => {});
     return () => { active = false; };
   }, [src]);
-  return image;
+  return src ? image : undefined;
 }
 
 export function ArtNode({ item, artwork, pixelScale, onSelect, onDrop, onTransform }: {

@@ -3,7 +3,7 @@ import type { Categories, Medium, SizeType, Subject } from "./catalog";
 /** 이름과 프로필 사진을 보여 주는 데 필요한 값. avatar는 사진 버전이며 없으면 null. */
 export type Person = { publicId: string; nickname: string; avatar: string | null };
 
-/** 그림을 그릴 때 참고한 사진 */
+/** 그림에 붙이는 사진. 참고한 레퍼런스나 그리는 과정에 쓴다. */
 export type ArtRef = { id: string; width: number; height: number };
 
 export type Border = { color: string; width: number };
@@ -25,6 +25,10 @@ export type Artwork = {
   imgWidth: number;
   imgHeight: number;
   border: Border;
+  /** 그린 날 "2026-12-30" */
+  drawnOn: string;
+  /** 주제 번호(topics.ts) */
+  topic: number | null;
   createdAt: string;
   owner: Person;
 };
@@ -37,8 +41,20 @@ export type ArtworkPage = { items: ArtworkThumb[]; nextCursor: string | null };
 /** 저장 후에도 수정할 수 있는 값 */
 export type ArtworkInfo = Pick<
   Artwork,
-  "title" | "description" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "isPublic" | "refsPrivate" | "border"
+  "title" | "description" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "isPublic" | "refsPrivate" | "border" | "drawnOn" | "topic"
 >;
+
+/** 달력에 놓는 그림 */
+export type DayArtwork = ArtworkThumb & Pick<Artwork, "drawnOn">;
+
+export type MaterialId = "paint" | "stripe" | "floral" | "brick" | "concrete";
+/** auto는 보는 사람의 시계를 따른다. */
+export type LightId = "none" | "auto" | "morning" | "day" | "evening" | "night";
+
+/** 낙서의 선 하나. c 색 번호, w 굵기 번호, p는 x, y를 번갈아 적은 좌표 */
+export type Doodle = { c: number; w: number; p: number[] }[];
+/** 방명록 한 칸. body와 doodle 중 하나만 있다. */
+export type GuestEntry = { id: string; body: string | null; doodle: Doodle | null; createdAt: string; person: Person; canDelete: boolean };
 
 export type FrameId = "baroque" | "walnut" | "nacre" | "scroll" | "deco" | "oak" | "aluminium" | "acrylic" | "wave";
 
@@ -51,6 +67,8 @@ export type Wall = {
   width: number;
   height: number;
   background: string;
+  material: MaterialId;
+  light: LightId;
   mode: "grid" | "free";
   gridCols: number;
   gridMargin: number;
@@ -77,6 +95,6 @@ export type ReactionKind = "like" | "save" | "repost";
 export type Reactions = { likes: number; reposts: number; liked: boolean; saved: boolean; reposted: boolean };
 
 /** 홈에 흐르는 그림. longMm은 등록한 실제 크기의 긴 변. */
-export type StreamItem = ArtworkThumb & Pick<Artwork, "subjects" | "media" | "sizeType" | "widthMm" | "heightMm"> & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[]; refsPrivate: boolean };
+export type StreamItem = ArtworkThumb & Pick<Artwork, "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "topic"> & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[]; refsPrivate: boolean; steps: ArtRef[] };
 /** complete면 조건에 맞는 그림이 이 묶음에 모두 들어 있다. */
 export type StreamBatch = { items: StreamItem[]; complete: boolean };

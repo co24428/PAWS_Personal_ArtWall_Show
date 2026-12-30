@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
+import { wallStyle } from "@/lib/wall-look";
 import { MORPH } from "@/lib/transitions";
 import { frameBox } from "@/lib/frames";
 import type { ArtworkThumb, Wall } from "@/lib/types";
 import { ArtImage } from "../art-image";
+import { WallLight } from "./wall-light";
 import { FRAME_SHADOW, Framed } from "./framed";
 import { ExpandIcon, FitIcon } from "../icons";
 
@@ -16,12 +18,12 @@ export function WallView({ wall, artworks }: { wall: Wall; artworks: ArtworkThum
   const pct = (v: number, total: number) => `${(v / total) * 100}%`;
   const width = zoom === "fit" ? `min(100%, calc((100dvh - 13.5rem) * ${wall.width / wall.height}))` : wall.width;
   return (
-    <div className="relative">
+    <div className="relative mx-auto" style={zoom === "fit" ? { width } : undefined}>
       <div
         className={zoom === "large" ? "max-h-[calc(100dvh-13.5rem)] overflow-auto overscroll-contain rounded-[22px]" : undefined}
         tabIndex={zoom === "large" ? 0 : undefined} role={zoom === "large" ? "region" : undefined} aria-label={zoom === "large" ? "크게 보는 전시" : undefined}
       >
-        <ul data-testid="wall" className="relative mx-auto overflow-hidden rounded-[22px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.05),0_12px_30px_rgb(30_40_36/0.14)]" style={{ width, aspectRatio: wall.width / wall.height, background: wall.background }}>
+        <ul data-testid="wall" className="relative mx-auto overflow-hidden rounded-[22px] shadow-[0_0_0_0.5px_rgb(0_0_0/0.05),0_12px_30px_rgb(30_40_36/0.14)]" style={{ width: zoom === "fit" ? "100%" : width, aspectRatio: wall.width / wall.height, ...wallStyle(wall) }}>
           {wall.items.map((item) => {
             const artwork = byId.get(item.artworkId);
             if (!artwork) return null;
@@ -44,6 +46,7 @@ export function WallView({ wall, artworks }: { wall: Wall; artworks: ArtworkThum
               </li>
             );
           })}
+          {wall.light !== "none" && <li role="presentation" className="pointer-events-none absolute inset-0"><WallLight wall={wall} artworks={artworks} /></li>}
         </ul>
       </div>
       <button className="btn-round absolute right-3 bottom-3" aria-label={zoom === "fit" ? "크게 보기" : "화면에 맞추기"} onClick={() => setZoom(zoom === "fit" ? "large" : "fit")}>

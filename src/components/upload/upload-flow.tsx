@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { addTransitionType, startTransition, useEffect, useRef, useState } from "react";
 import { createArtwork } from "@/app/actions";
+import { today } from "@/lib/dates";
 import { isMedium, isSize } from "@/lib/catalog";
 import { loadSource, type Source } from "@/lib/client/image";
 import { takePendingFiles } from "@/lib/client/pending-files";
+import { TOPICS } from "@/lib/topics";
 import { FormError } from "../form-error";
 import { InfoFields, type DraftInfo } from "../info-fields";
-import { RefPicker, releaseRefs, type RefDraft } from "../ref-picker";
+import { RefPicker, StepPicker, releaseRefs, type RefDraft } from "../ref-picker";
 import { AdjustStep } from "./adjust-step";
 import { BackButton } from "../back-button";
 import { TopBar } from "../top-bar";
@@ -25,6 +27,7 @@ type Step = (typeof STEPS)[number];
 
 const emptyInfo: DraftInfo = {
   title: "", description: "", subjects: [], media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true, refsPrivate: false,
+  drawnOn: "", topic: null,
 };
 
 /** 재료와 크기는 보통 이어서 같은 것을 쓰므로 직전 값을 채워 둔다. */
@@ -43,13 +46,15 @@ function withLastUsed(info: DraftInfo): DraftInfo {
   }
 }
 
-export function UploadFlow() {
+/** topic은 홈에서 주제를 고르고 들어왔을 때 미리 골라 두는 주제 */
+export function UploadFlow({ topic }: { topic: number | null }) {
   const router = useRouter();
   const edit = useImageEdit();
   const { source, output, filters, border } = edit;
   const [step, setStep] = useState<Step>("pick");
   const [info, setInfo] = useState(emptyInfo);
   const [refs, setRefs] = useState<RefDraft[]>([]);
+  const [steps, setSteps] = useState<RefDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // 여러 장을 고르면 한 장씩 이어서 편집한다
@@ -83,10 +88,11 @@ export function UploadFlow() {
       }
       const isFirst = from === 0;
       edit.start(next, isFirst ? {} : { filters, border });
-      // 이어서 올리는 그림은 분류가 비슷하므로 제목과 설명, 레퍼런스만 비운다
-      setInfo((prev) => (isFirst ? withLastUsed(emptyInfo) : { ...prev, title: "", description: "" }));
-      releaseRefs(refs);
+      // 이어서 올리는 그림은 분류가 비슷하므로 제목과 설명, 사진만 비운다
+      setInfo((prev) => (isFirst ? withLastUsed({ ...emptyInfo, drawnOn: today(), topic }) : { ...prev, title: "", description: "" }));
+      releaseRefs([...refs, ...steps]);
       setRefs([]);
+      setSteps([]);
       setQueue({ files, index });
       setNote(skipped ? `열 수 없는 사진 ${skipped}장은 건너뛰었어요.` : "");
       go("crop", "push");
@@ -136,8 +142,8 @@ export function UploadFlow() {
       const { image, thumb, imgWidth, imgHeight, params } = await edit.render();
       const job = (saved.current ??= { id: crypto.randomUUID(), done: new Set() });
       await sendImages(job.id, { original: source.blob, image, thumb }, job.done);
-      await sendRefs(job.id, refs, job.done);
-      const result = await createArtwork({ id: job.id, info: { ...info, border }, imgWidth, imgHeight, editParams: params, refs: toArtRefs(refs) });
+      await sendRefs(job.id, [...refs, ...steps], job.done);
+      const result = await createArtwork({ id: job.id, info: { ...info, border }, imgWidth, imgHeight, editParams: params, refs: toArtRefs(refs), steps: toArtRefs(steps) });
       if (result.error) throw new Error(result.error);
       try {
         localStorage.setItem(LAST_USED, JSON.stringify({ media: info.media, sizeType: info.sizeType, widthMm: info.widthMm, heightMm: info.heightMm }));
@@ -165,6 +171,7 @@ export function UploadFlow() {
             <TopBar left={<BackButton close />} title="그림 올리기" />
             {note && <p role="status" className={`${noteBox} bg-fill`}>{note}</p>}
             <p className="mb-5 text-base text-[#5c5c61]" role="status">{busy ? "사진을 여는 중…" : PICK_HINT}</p>
+            {topic !== null && <p className="mb-5 rounded-2xl bg-paper px-4 py-3 text-base"><span className="text-muted">주제</span> {TOPICS[topic]}</p>}
             <PickFiles onPick={pick} disabled={busy} />
           </>
         )}
@@ -201,6 +208,7 @@ export function UploadFlow() {
                 // eslint-disable-next-line @next/next/no-img-element -- 브라우저 안에서 만든 미리보기
                 thumb={<img src={thumb} alt="올릴 그림" className="max-h-21.5 w-15.5 object-contain" style={border.width ? { border: `1px solid ${border.color}` } : undefined} />}
               />
+              <StepPicker value={steps} onChange={setSteps} />
               <RefPicker
                 value={refs} onChange={setRefs} isPublic={info.isPublic}
                 isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
