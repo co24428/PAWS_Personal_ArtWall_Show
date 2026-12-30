@@ -4,7 +4,7 @@ import { EntryForm } from "@/components/entry-form";
 import { getCurrentUser } from "@/lib/session";
 
 async function Entry() {
-  if (await getCurrentUser()) redirect("/me");
+  if (await getCurrentUser()) redirect("/home");
   return <EntryForm />;
 }
 

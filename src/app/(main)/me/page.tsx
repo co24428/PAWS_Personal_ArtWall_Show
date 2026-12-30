@@ -15,10 +15,12 @@ export const metadata: Metadata = { title: "내 그림" };
 
 export default async function MyPage() {
   const user = await requireUser();
-  const [page, count, libraries] = await Promise.all([
+  const [page, count, libraries, reposts, saved] = await Promise.all([
     listArtworks(user.id, { ownerPublicId: user.publicId }),
     countArtworks(user.id, user.publicId),
     listLibraries(user.id, user.publicId),
+    listArtworks(user.id, { reactedBy: { publicId: user.publicId, kind: "repost" } }),
+    listArtworks(user.id, { reactedBy: { publicId: user.publicId, kind: "save" } }),
   ]);
   return (
     <PageTransition>
@@ -46,6 +48,14 @@ export default async function MyPage() {
             ),
           },
           { key: "libraries", label: "라이브러리", content: <LibraryList libraries={libraries} canCreate /> },
+          {
+            key: "reposts", label: "리포스트",
+            content: reposts.items.length ? <ArtworkGrid initial={reposts} query={`reposts=${user.publicId}`} /> : <Notice title="아직 리포스트한 그림이 없어요">다른 사람의 그림을 리포스트하면 여기에 모이고, 내 페이지에도 보여요.</Notice>,
+          },
+          {
+            key: "saved", label: "관심",
+            content: saved.items.length ? <ArtworkGrid initial={saved} query="saved=1" /> : <Notice title="아직 관심 있는 그림이 없어요">관심을 누른 그림이 여기에 모여요. 나만 볼 수 있어요.</Notice>,
+          },
         ]}
       />
     </PageTransition>

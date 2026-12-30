@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { STILL } from "@/lib/transitions";
 
 const items: { href: string; label: string; icon: ReactNode }[] = [
+  { href: "/home", label: "홈", icon: <path d="M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z" /> },
   { href: "/me", label: "내 그림", icon: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /> },
   { href: "/upload", label: "올리기", icon: <path d="M12 5v14M5 12h14" /> },
   { href: "/wall", label: "전시", icon: <path d="M12 3 7 8M12 3l5 5M4 8h16v12H4zM8 12h8v4H8z" /> },

@@ -27,11 +27,12 @@
 
 ## 2. 화면 구성
 
-하단 탭(PC는 좌측 메뉴) 4개: 내 그림, 올리기, 전시, 탐색.
+하단 탭(PC는 좌측 메뉴) 5개: 홈, 내 그림, 올리기, 전시, 탐색.
 
 | 화면 | 내용 |
 |---|---|
 | 입장 | 코드 입력. 처음 쓰는 코드면 공개 ID와 닉네임 설정 |
+| **홈** | 입장하면 처음 나오는 화면. 공개 그림이 무작위로 오른쪽에서 왼쪽으로 흐름 |
 | 내 그림 | 상단에 프로필 사진·닉네임·공개 ID·그림 수·소개·링크, 아래에 내 그림 3열 격자(최신순) |
 | 탐색 | 전체 그림 카테고리 검색, 최근 업로드 유저, 유저 검색 |
 | **＋ 업로드** | 선택 → 크롭 → 보정 → 정보 입력 |
@@ -49,6 +50,15 @@
 - 브라우저의 뒤로 가기는 스크롤 위치 복원을 우선해 애니메이션 없이 이동
 
 ## 3. 기능 상세
+
+### 3.0 홈과 반응
+
+- P0: 전체 공개 그림을 무작위로 섞어 오른쪽에서 왼쪽으로 끝없이 보여 줌. 손으로 끌어 넘길 수 있음
+- P0: 등록한 실제 크기에 비례해 표시(크기를 안 적으면 엽서로 봄). 작은 그림은 위아래로 쌓고, 크게 보이는 그림은 고화질 이미지를 사용
+- P0: 하단에 일시정지와 필터(대상·재료). 기기에서 "동작 줄이기"를 켜면 멈춘 채로 시작
+- P0: 그림을 누르면 커지며 위에 뜨고, 아래에 제목·작가(누르면 유저 페이지)·올린 날짜·반응 표시
+- P0: 반응은 좋아요(수 공개), 관심(나만 봄, 내 그림의 `관심` 탭), 리포스트(수 공개, 유저 페이지의 `리포스트` 탭). 내 그림에는 좋아요만 가능
+- 비공개로 바뀐 그림은 다른 사람의 관심·리포스트에서도 숨김
 
 우선순위: **P0** MVP 필수 · **P1** MVP 직후 · **P2** 나중
 
@@ -193,6 +203,7 @@ artworks       id, user_id, title, description, subjects[], media[],
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at
 library_items  library_id, artwork_id
+reactions      user_id, artwork_id, kind(like·save·repost), created_at
 walls          id, user_id, library_id, title, is_public, width, height, background,
                mode, grid_cols, grid_margin, created_at, updated_at
 wall_items     wall_id, artwork_id, x, y, width, rotation, z_index
@@ -251,7 +262,7 @@ wall_items     wall_id, artwork_id, x, y, width, rotation, z_index
 
 ## 9. 이번에 하지 않는 것
 
-좋아요, 댓글, 팔로우, 알림, 그림 판매, 여러 명이 함께 꾸미는 벽, 3D 전시관, 네이티브 앱
+댓글, 팔로우, 알림, 그림 판매, 여러 명이 함께 꾸미는 벽, 3D 전시관, 네이티브 앱
 
 ## 10. 정식 오픈 전에 필요한 것
 

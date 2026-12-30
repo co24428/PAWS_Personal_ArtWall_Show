@@ -8,6 +8,7 @@ import { BackButton } from "@/components/back-button";
 import { Avatar } from "@/components/avatar";
 import { DeleteButton } from "@/components/delete-button";
 import { PageTransition } from "@/components/page-transition";
+import { ReactionBar } from "@/components/reaction-bar";
 import { findArtwork } from "@/lib/artworks";
 import { MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
 import { requireUser } from "@/lib/session";
@@ -60,6 +61,9 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
             {new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeZone: "Asia/Seoul" }).format(new Date(artwork.createdAt))}
             {!artwork.isPublic && " · 비공개"}
           </p>
+          <div className="mt-5">
+            <ReactionBar artworkId={artwork.id} initial={artwork.reactions} isMine={artwork.isMine} refresh />
+          </div>
           {artwork.isMine && (
             <div className="mt-6 flex flex-wrap gap-2">
               <Link href={`/a/${artwork.id}/reedit`} transitionTypes={["push"]} className="btn-quiet">다시 편집</Link>

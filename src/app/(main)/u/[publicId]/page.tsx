@@ -16,11 +16,12 @@ export default async function UserPage({ params }: PageProps<"/u/[publicId]">) {
   const viewer = await requireUser();
   const profile = await findProfile((await params).publicId);
   if (!profile) notFound();
-  const [page, count, exhibitions, libraries] = await Promise.all([
+  const [page, count, exhibitions, libraries, reposts] = await Promise.all([
     listArtworks(viewer.id, { ownerPublicId: profile.publicId }),
     countArtworks(viewer.id, profile.publicId),
     listExhibitions(viewer.id, profile.publicId),
     listLibraries(viewer.id, profile.publicId),
+    listArtworks(viewer.id, { reactedBy: { publicId: profile.publicId, kind: "repost" } }),
   ]);
   return (
     <PageTransition>
@@ -33,6 +34,10 @@ export default async function UserPage({ params }: PageProps<"/u/[publicId]">) {
           },
           { key: "libraries", label: "라이브러리", content: <LibraryList libraries={libraries} /> },
           { key: "wall", label: "전시", content: exhibitions.length ? <ExhibitionList exhibitions={exhibitions} libraries={libraries.map(({ id, title }) => ({ id, title }))} /> : <Notice title="아직 전시가 없어요" /> },
+          {
+            key: "reposts", label: "리포스트",
+            content: reposts.items.length ? <ArtworkGrid initial={reposts} query={`reposts=${profile.publicId}`} /> : <Notice title="아직 리포스트한 그림이 없어요" />,
+          },
         ]}
       />
     </PageTransition>

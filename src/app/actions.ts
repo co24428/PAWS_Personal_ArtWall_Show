@@ -58,7 +58,7 @@ export async function enter(_: EnterState, form: FormData): Promise<EnterState> 
 
   await forgetAttempt(attempt.id);
   await createSession(user.id);
-  redirect("/me");
+  redirect("/home");
 }
 
 export type SignupState = { error?: string; publicId?: string; nickname?: string };
@@ -92,7 +92,7 @@ export async function signup(_: SignupState, form: FormData): Promise<SignupStat
     throw e;
   }
   await createSession(userId);
-  redirect("/me");
+  redirect("/home");
 }
 
 export type ProfileState = { error?: string; nickname: string; bio: string; link: string };

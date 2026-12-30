@@ -2,7 +2,8 @@ import "server-only";
 import { cleanCategories, type Categories } from "./catalog";
 import { db } from "./db";
 import { isUuid } from "./parse";
-import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork, Person } from "./types";
+import { reactionsJson } from "./reactions";
+import type { Artwork, ArtworkPage, ArtworkThumb, MyArtwork, Person, Reactions, StreamBatch, StreamItem } from "./types";
 
 const PAGE_SIZE = 24;
 
@@ -26,23 +27,31 @@ const thumbColumns = () => db()`
 
 export async function listArtworks(
   viewerId: string,
-  { ownerPublicId, filter, cursor }: { ownerPublicId?: string; filter?: Categories; cursor?: string | null },
+  { ownerPublicId, reactedBy, filter, cursor }: {
+    ownerPublicId?: string; reactedBy?: { publicId: string; kind: "save" | "repost" }; filter?: Categories; cursor?: string | null;
+  },
 ): Promise<ArtworkPage> {
   const sql = db();
+  // 반응한 그림은 그림을 올린 때가 아니라 반응한 때가 최신순의 기준이다
+  const at = reactedBy ? sql`r.created_at` : sql`a.created_at`;
   // 커서는 "생성시각(마이크로초)_id". JS Date로 바꾸면 정밀도가 줄어 항목이 빠질 수 있어 문자열로 다룬다.
   const [micros, lastId] = cursor?.split("_") ?? [];
   const hasCursor = /^\d{1,17}$/.test(micros ?? "") && isUuid(lastId);
   const rows = await sql<(ArtworkThumb & { micros: string })[]>`
-    select ${thumbColumns()}, (extract(epoch from a.created_at) * 1000000)::bigint::text as micros
+    select ${thumbColumns()}, (extract(epoch from ${at}) * 1000000)::bigint::text as micros
     from artworks a join users u on u.id = a.user_id
+    ${reactedBy
+      ? sql`join reactions r on r.artwork_id = a.id and r.kind = ${reactedBy.kind}
+          and r.user_id = (select id from users where public_id = ${reactedBy.publicId})`
+      : sql``}
     where ${ownerPublicId
       ? sql`u.public_id = ${ownerPublicId} and (a.is_public or a.user_id = ${viewerId})`
       : sql`a.is_public`}
       ${filter ? filterSql(filter) : sql``}
       ${hasCursor
-        ? sql`and (a.created_at, a.id) < (timestamptz 'epoch' + ${micros}::bigint * interval '1 microsecond', ${lastId}::uuid)`
+        ? sql`and (${at}, a.id) < (timestamptz 'epoch' + ${micros}::bigint * interval '1 microsecond', ${lastId}::uuid)`
         : sql``}
-    order by a.created_at desc, a.id desc
+    order by ${at} desc, a.id desc
     limit ${PAGE_SIZE + 1}`;
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
@@ -66,13 +75,15 @@ export async function countArtworks(viewerId: string, publicId: string): Promise
   return count;
 }
 
-export async function findArtwork(viewerId: string, id: string): Promise<(Artwork & { isMine: boolean }) | null> {
+type ArtworkDetail = Artwork & { isMine: boolean; reactions: Reactions };
+
+export async function findArtwork(viewerId: string, id: string): Promise<ArtworkDetail | null> {
   if (!isUuid(id)) return null;
-  const [artwork] = await db()<(Artwork & { isMine: boolean })[]>`
+  const [artwork] = await db()<ArtworkDetail[]>`
     select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType",
       a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
-      a.user_id = ${viewerId} as "isMine"
+      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions
     from artworks a join users u on u.id = a.user_id
     where a.id = ${id} and (a.is_public or a.user_id = ${viewerId})`;
   return artwork ?? null;
@@ -101,4 +112,18 @@ export async function findEditParams(userId: string, id: string): Promise<unknow
   const [row] = await db()<{ params: unknown }[]>`
     select edit_params as params from artworks where id = ${id} and user_id = ${userId}`;
   return row?.params;
+}
+
+const STREAM_SIZE = 40;
+
+/** 공개 그림을 무작위로 섞어 돌려준다. */
+export async function listRandom(viewerId: string, filter: Categories): Promise<StreamBatch> {
+  const items = await db()<StreamItem[]>`
+    select ${thumbColumns()}, to_json(a.created_at) as "createdAt", greatest(a.width_mm, a.height_mm) as "longMm",
+      json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
+      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions
+    from artworks a join users u on u.id = a.user_id
+    where a.is_public ${filterSql(filter)}
+    order by random() limit ${STREAM_SIZE}`;
+  return { items: [...items], complete: items.length < STREAM_SIZE };
 }

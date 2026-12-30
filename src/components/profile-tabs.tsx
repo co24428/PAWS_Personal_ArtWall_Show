@@ -11,7 +11,7 @@ export function ProfileTabs({ tabs }: { tabs: { key: string; label: string; cont
   const [tab, setTab] = useState(() => (tabs.some((t) => t.key === requested) ? requested! : tabs[0].key));
   return (
     <>
-      <div className="mx-auto mb-5 max-w-80">
+      <div className="mx-auto mb-5 max-w-md">
         <Segmented
           label="보기" value={tab} options={tabs.map((t) => [t.key, t.label] as const)}
           onChange={(next) => {
