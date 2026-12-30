@@ -4,7 +4,7 @@ import type { FrameId } from "./types.ts";
 export const SOURCE = 1200;
 const CORNER = 360;
 
-type Frame = { name: string; /** 바깥에서 그림까지의 두께(위·오른쪽·아래·왼쪽, 원본 px) */ inset: readonly [number, number, number, number]; /** 벽이 비치는 액자 */ clear?: boolean };
+type Frame = { name: string; /** 바깥에서 그림까지의 두께(위·오른쪽·아래·왼쪽, 원본 px) */ inset: readonly [number, number, number, number]; /** 벽이 비치는 액자 */ clear?: boolean; /** 바깥 모양이 네모가 아닌 액자 */ curvy?: boolean };
 const even = (v: number) => [v, v, v, v] as const;
 
 export const FRAMES: Record<FrameId, Frame> = {
@@ -16,7 +16,7 @@ export const FRAMES: Record<FrameId, Frame> = {
   oak: { name: "오크 띄움", inset: even(82) },
   aluminium: { name: "블랙 알루미늄", inset: even(172) },
   acrylic: { name: "투명 아크릴", inset: even(130), clear: true },
-  wave: { name: "웨이브 튜브", inset: even(64) },
+  wave: { name: "웨이브 튜브", inset: even(64), curvy: true },
 };
 export const FRAME_IDS = Object.keys(FRAMES) as FrameId[];
 export const isFrame = (v: unknown): v is FrameId => typeof v === "string" && Object.hasOwn(FRAMES, v);

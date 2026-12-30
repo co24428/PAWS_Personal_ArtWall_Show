@@ -44,8 +44,8 @@ export function ArtNode({ item, artwork, pixelScale, onSelect, onDrop, onTransfo
   const outer = { x: -box.width / 2, y: -box.height / 2, width: box.width, height: box.height };
   const left = outer.x + box.left;
   const top = outer.y + box.top;
-  // 그림자는 액자에 가려지는 안쪽 판에서 나온다. 비치는 액자는 그림 크기 그대로 둔다.
-  const lip = item.frame && !FRAMES[item.frame].clear ? 0.6 : 0;
+  // 그림자는 액자에 가려지는 안쪽 판에서 나온다. 비치거나 네모나지 않은 액자는 판이 드러나므로 그림 크기 그대로 둔다.
+  const lip = item.frame && !FRAMES[item.frame].clear && !FRAMES[item.frame].curvy ? 0.6 : 0;
 
   // 마지막으로 보이던 자리에서 새 자리로 미끄러지게 한다
   const settle = () => {
