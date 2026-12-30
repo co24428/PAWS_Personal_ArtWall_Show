@@ -40,7 +40,7 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
             <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
               <ArtImage artwork={artwork} kind="image" className="shadow-lg" />
             </ViewTransition>
-            {artwork.refs.length > 0 && <div className="mt-3 flex justify-end"><RefButton artworkId={artwork.id} refs={artwork.refs} /></div>}
+            {artwork.refs.length > 0 && <div className="mt-3 flex justify-end"><RefButton artworkId={artwork.id} refs={artwork.refs} isPrivate={artwork.refsPrivate} /></div>}
           </div>
         </div>
         <div>

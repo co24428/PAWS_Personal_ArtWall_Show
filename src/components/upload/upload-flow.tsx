@@ -20,7 +20,7 @@ type Step = (typeof STEPS)[number];
 const TITLES: Record<Step, string> = { pick: "그림 올리기", crop: "그림만 잘라내기", adjust: "보정", info: "그림 정보" };
 
 const emptyInfo: DraftInfo = {
-  title: "", description: "", subjects: [], media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true,
+  title: "", description: "", subjects: [], media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true, refsPrivate: false,
 };
 
 /** 재료와 크기는 보통 이어서 같은 것을 쓰므로 직전 값을 채워 둔다. */
@@ -165,7 +165,10 @@ export function UploadFlow() {
         {step === "info" && (
           <div className="space-y-7">
             <InfoFields value={info} onChange={setInfo} />
-            <RefPicker value={refs} onChange={setRefs} />
+            <RefPicker
+              value={refs} onChange={setRefs} isPublic={info.isPublic}
+              isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
+            />
           </div>
         )}
       </StepView>

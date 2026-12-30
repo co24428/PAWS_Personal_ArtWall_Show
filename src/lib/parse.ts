@@ -38,7 +38,7 @@ export function parseInfo(v: unknown): { info: ArtworkInfo } | { error: string }
   return {
     info: {
       title, description, subjects: [...new Set(v.subjects)], media: [...new Set(v.media)], sizeType: v.sizeType,
-      widthMm, heightMm, isPublic: v.isPublic !== false, border,
+      widthMm, heightMm, isPublic: v.isPublic !== false, refsPrivate: v.refsPrivate === true, border,
     },
   };
 }

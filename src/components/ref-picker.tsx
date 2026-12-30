@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { encode, loadSource, resize } from "@/lib/client/image";
 import type { ArtRef } from "@/lib/types";
+import { Switch } from "./switch";
 
 export const MAX_REFS = 8;
 const REF_MAX = 1600;
@@ -12,7 +13,10 @@ export type RefDraft = ArtRef & { url: string; blob?: Blob };
 
 export const releaseRefs = (refs: RefDraft[]) => refs.forEach((r) => r.blob && URL.revokeObjectURL(r.url));
 
-export function RefPicker({ value, onChange }: { value: RefDraft[]; onChange: (update: (refs: RefDraft[]) => RefDraft[]) => void }) {
+export function RefPicker({ value, onChange, isPrivate, onPrivateChange, isPublic }: {
+  value: RefDraft[]; onChange: (update: (refs: RefDraft[]) => RefDraft[]) => void;
+  isPrivate: boolean; onPrivateChange: (isPrivate: boolean) => void; /** 그림의 공개 여부 */ isPublic: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
@@ -69,7 +73,14 @@ export function RefPicker({ value, onChange }: { value: RefDraft[]; onChange: (u
         )}
       </ul>
       {note && <p role="status" className="mt-2 text-sm text-muted">{note}</p>}
-      {value.length > 0 && <p className="mt-2 text-sm text-muted">그림을 볼 수 있는 사람은 레퍼런스도 볼 수 있어요.</p>}
+      {value.length > 0 && (
+        <div className="mt-3">
+          <Switch
+            label="레퍼런스는 나만 보기" checked={isPrivate} onChange={onPrivateChange}
+            hint={isPrivate ? "다른 사람에게는 레퍼런스가 없는 것처럼 보여요" : isPublic ? "지금은 다른 사람도 볼 수 있어요" : "비공개 그림이라 지금도 나만 볼 수 있어요"}
+          />
+        </div>
+      )}
     </div>
   );
 }

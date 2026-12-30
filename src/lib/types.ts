@@ -18,6 +18,8 @@ export type Artwork = {
   widthMm: number | null;
   heightMm: number | null;
   isPublic: boolean;
+  /** 레퍼런스를 나만 볼지 */
+  refsPrivate: boolean;
   /** 다시 편집할 때마다 바뀌는 이미지 버전 */
   rev: string | null;
   imgWidth: number;
@@ -35,7 +37,7 @@ export type ArtworkPage = { items: ArtworkThumb[]; nextCursor: string | null };
 /** 저장 후에도 수정할 수 있는 값 */
 export type ArtworkInfo = Pick<
   Artwork,
-  "title" | "description" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "isPublic" | "border"
+  "title" | "description" | "subjects" | "media" | "sizeType" | "widthMm" | "heightMm" | "isPublic" | "refsPrivate" | "border"
 >;
 
 export type WallItem = { artworkId: string; x: number; y: number; width: number; rotation: number };
@@ -72,6 +74,6 @@ export type ReactionKind = "like" | "save" | "repost";
 export type Reactions = { likes: number; reposts: number; liked: boolean; saved: boolean; reposted: boolean };
 
 /** 홈에 흐르는 그림. longMm은 등록한 실제 크기의 긴 변. */
-export type StreamItem = ArtworkThumb & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[] };
+export type StreamItem = ArtworkThumb & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[]; refsPrivate: boolean };
 /** complete면 조건에 맞는 그림이 이 묶음에 모두 들어 있다. */
 export type StreamBatch = { items: StreamItem[]; complete: boolean };

@@ -75,7 +75,7 @@ export function ArtViewer({ item, reactions, origin, onReactions, onClosed }: {
         <div data-fade className="mx-auto mt-4 w-full max-w-lg">
           <div className="flex min-h-11 items-center justify-between gap-3">
             <h2 className="min-w-0 text-xl font-bold">{item.title || "제목 없는 그림"}</h2>
-            <RefButton artworkId={item.id} refs={item.refs} />
+            <RefButton artworkId={item.id} refs={item.refs} isPrivate={item.refsPrivate} />
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <Link href={item.isMine ? "/me" : `/u/${item.owner.publicId}`} transitionTypes={["push"]} className="press flex min-h-11 min-w-0 items-center gap-2.5">

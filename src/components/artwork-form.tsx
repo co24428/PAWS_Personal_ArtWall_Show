@@ -16,7 +16,7 @@ export function ArtworkForm({ artwork, refs: savedRefs }: { artwork: Artwork; re
   const router = useRouter();
   const [info, setInfo] = useState<DraftInfo>({
     title: artwork.title, description: artwork.description, subjects: artwork.subjects, media: artwork.media,
-    sizeType: artwork.sizeType, widthMm: artwork.widthMm, heightMm: artwork.heightMm, isPublic: artwork.isPublic,
+    sizeType: artwork.sizeType, widthMm: artwork.widthMm, heightMm: artwork.heightMm, isPublic: artwork.isPublic, refsPrivate: artwork.refsPrivate,
   });
   const [border, setBorder] = useState(artwork.border);
   const [refs, setRefs] = useState<RefDraft[]>(() => savedRefs.map((r) => ({ ...r, url: `/img/${artwork.id}/ref/${r.id}` })));
@@ -48,7 +48,10 @@ export function ArtworkForm({ artwork, refs: savedRefs }: { artwork: Artwork; re
       <div className="mx-auto max-w-56"><ArtImage artwork={{ ...artwork, border }} kind="image" className="shadow-lg" /></div>
       <BorderPicker value={border} onChange={setBorder} />
       <InfoFields value={info} onChange={setInfo} />
-      <RefPicker value={refs} onChange={setRefs} />
+      <RefPicker
+        value={refs} onChange={setRefs} isPublic={info.isPublic}
+        isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
+      />
       <FormError message={error} />
       <button className="btn-primary w-full" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>
     </div>

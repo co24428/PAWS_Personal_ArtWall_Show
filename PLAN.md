@@ -106,7 +106,7 @@
 
 **레퍼런스 (선택)**
 - P0: 정보 입력 단계에서 참고한 사진을 최대 8장 첨부. 이미 올린 그림은 정보 수정에서 추가·삭제
-- P0: 그림을 크게 본 화면에서 그림 바로 아래 오른쪽(그림을 가리지 않게)의 `레퍼런스` 버튼을 누르면 옆으로 넘겨 봄. 그림을 볼 수 있는 사람에게 함께 보임
+- P0: 그림을 크게 본 화면에서 그림 바로 아래 오른쪽(그림을 가리지 않게)의 `레퍼런스` 버튼을 누르면 옆으로 넘겨 봄. 그림을 볼 수 있는 사람에게 함께 보이며, 그림마다 `레퍼런스는 나만 보기`를 켤 수 있음
 
 **저장 후**
 - P0: 내 그림 최상단에 표시, 정보 수정과 삭제
@@ -202,7 +202,7 @@ users          id, code_hash, public_id(고유), nickname, bio, link, avatar_rev
 sessions       token_hash, user_id, expires_at
 entry_attempts ip_hash, created_at           ← 코드 추측 제한
 artworks       id, user_id, title, description, subjects[], media[],
-               size_type, width_mm, height_mm, is_public, img_width, img_height, image_rev,
+               size_type, width_mm, height_mm, is_public, refs_private, img_width, img_height, image_rev,
                border_color, border_width, edit_params(꼭짓점·비율·회전·보정값),
                created_at
 libraries      id, user_id, title, subjects[], media[], sizes[], is_public, created_at

@@ -7,9 +7,10 @@ import type { Artwork, ArtRef, ArtworkPage, ArtworkThumb, MyArtwork, Person, Rea
 
 const PAGE_SIZE = 24;
 
-const refsJson = () => db()`
+/** 나만 보기로 둔 레퍼런스는 주인이 아니면 없는 것처럼 보인다. */
+const refsJson = (viewerId: string) => db()`
   coalesce((select json_agg(json_build_object('id', f.id, 'width', f.width, 'height', f.height) order by f.position)
-    from artwork_refs f where f.artwork_id = a.id), '[]')`;
+    from artwork_refs f where f.artwork_id = a.id and (not a.refs_private or a.user_id = ${viewerId})), '[]')`;
 
 /** 주소의 ?subject=a&subject=b 형태를 읽는다. 모르는 값은 무시한다. */
 export function parseFilter(params: URLSearchParams): Categories {
@@ -87,7 +88,7 @@ export async function findArtwork(viewerId: string, id: string): Promise<Artwork
     select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType",
       a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
-      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson()} as refs
+      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson(viewerId)} as refs, a.refs_private and a.user_id = ${viewerId} as "refsPrivate"
     from artworks a join users u on u.id = a.user_id
     where a.id = ${id} and (a.is_public or a.user_id = ${viewerId})`;
   return artwork ?? null;
@@ -125,7 +126,7 @@ export async function listRandom(viewerId: string, filter: Categories): Promise<
   const items = await db()<StreamItem[]>`
     select ${thumbColumns()}, to_json(a.created_at) as "createdAt", greatest(a.width_mm, a.height_mm) as "longMm",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
-      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson()} as refs
+      a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson(viewerId)} as refs, a.refs_private and a.user_id = ${viewerId} as "refsPrivate"
     from artworks a join users u on u.id = a.user_id
     where a.is_public ${filterSql(filter)}
     order by random() limit ${STREAM_SIZE}`;

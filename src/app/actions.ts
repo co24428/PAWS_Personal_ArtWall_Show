@@ -119,7 +119,7 @@ export async function logout() {
 
 const infoColumns = (info: ArtworkInfo) => ({
   title: info.title, description: info.description, subjects: info.subjects, media: info.media,
-  size_type: info.sizeType, width_mm: info.widthMm, height_mm: info.heightMm, is_public: info.isPublic,
+  size_type: info.sizeType, width_mm: info.widthMm, height_mm: info.heightMm, is_public: info.isPublic, refs_private: info.refsPrivate,
   border_color: info.border.color, border_width: info.border.width,
 });
 
