@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { ArtRef } from "@/lib/types";
 
-/** 그림 오른쪽 아래에 놓는 버튼. 누르면 레퍼런스를 옆으로 넘겨 본다. 레퍼런스가 없으면 아무것도 그리지 않는다. */
+/** 그림을 가리지 않게 그림 아래 오른쪽에 놓는 버튼. 누르면 레퍼런스를 옆으로 넘겨 본다. 레퍼런스가 없으면 아무것도 그리지 않는다. */
 export function RefButton({ artworkId, refs }: { artworkId: string; refs: ArtRef[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLUListElement>(null);
@@ -16,8 +16,8 @@ export function RefButton({ artworkId, refs }: { artworkId: string; refs: ArtRef
   return (
     <>
       <button
-        type="button" data-fade aria-haspopup="dialog" onClick={() => { setOpen(true); setIndex(0); dialog.current?.showModal(); strip.current?.scrollTo({ left: 0 }); }}
-        className="press absolute right-2.5 bottom-2.5 z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink/75 px-4 text-sm font-medium text-white shadow-md backdrop-blur-md"
+        type="button" aria-haspopup="dialog" onClick={() => { setOpen(true); setIndex(0); dialog.current?.showModal(); strip.current?.scrollTo({ left: 0 }); }}
+        className="press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-fill px-4 text-sm font-medium"
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h10A1.5 1.5 0 0 1 17 7.5v10a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 17.5zM8 3h10.5A2.5 2.5 0 0 1 21 5.5V16M4 16l4-4 3 3 2-2 4 4" />

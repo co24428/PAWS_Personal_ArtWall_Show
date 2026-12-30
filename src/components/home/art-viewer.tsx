@@ -70,11 +70,13 @@ export function ArtViewer({ item, reactions, origin, onReactions, onClosed }: {
           <div ref={art} data-testid="viewer-art" className="relative z-10 shadow-xl" style={{ width: `min(100%, calc((100dvh - 20rem) * ${ratio}))`, backgroundImage: `url(${imageSrc(item, "thumb")})`, backgroundSize: "100% 100%" }}>
             {/* 고화질을 받는 동안 뒤에 깔린 썸네일이 보인다 */}
             <ArtImage artwork={item} kind="image" clear />
-            <RefButton artworkId={item.id} refs={item.refs} />
           </div>
         </div>
-        <div data-fade className="mx-auto mt-6 w-full max-w-lg">
-          <h2 className="text-xl font-bold">{item.title || "제목 없는 그림"}</h2>
+        <div data-fade className="mx-auto mt-4 w-full max-w-lg">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-bold">{item.title || "제목 없는 그림"}</h2>
+            <RefButton artworkId={item.id} refs={item.refs} />
+          </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <Link href={item.isMine ? "/me" : `/u/${item.owner.publicId}`} transitionTypes={["push"]} className="press flex min-h-11 min-w-0 items-center gap-2.5">
               <Avatar person={item.owner} className="size-10" />

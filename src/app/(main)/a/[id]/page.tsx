@@ -36,11 +36,11 @@ export default async function ArtworkPage({ params }: PageProps<"/a/[id]">) {
       <BackButton />
       <article className="grid gap-6 md:grid-cols-[1fr_17rem] md:gap-10">
         <div className="flex items-start justify-center">
-          <div className="relative" style={{ width: `min(100%, calc(74dvh * ${imgWidth / imgHeight}))` }}>
+          <div style={{ width: `min(100%, calc(min(74dvh, 100dvh - 13.5rem) * ${imgWidth / imgHeight}))` }}>
             <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
               <ArtImage artwork={artwork} kind="image" className="shadow-lg" />
             </ViewTransition>
-            <RefButton artworkId={artwork.id} refs={artwork.refs} />
+            {artwork.refs.length > 0 && <div className="mt-3 flex justify-end"><RefButton artworkId={artwork.id} refs={artwork.refs} /></div>}
           </div>
         </div>
         <div>
