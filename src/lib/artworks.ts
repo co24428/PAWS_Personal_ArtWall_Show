@@ -85,7 +85,7 @@ type ArtworkDetail = Artwork & { isMine: boolean; reactions: Reactions; refs: Ar
 export async function findArtwork(viewerId: string, id: string): Promise<ArtworkDetail | null> {
   if (!isUuid(id)) return null;
   const [artwork] = await db()<ArtworkDetail[]>`
-    select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType",
+    select ${thumbColumns()}, a.description, a.subjects, a.media, a.size_type as "sizeType", a.width_mm as "widthMm", a.height_mm as "heightMm",
       a.width_mm as "widthMm", a.height_mm as "heightMm", a.created_at::text as "createdAt",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
       a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson(viewerId)} as refs, a.refs_private and a.user_id = ${viewerId} as "refsPrivate"
@@ -125,6 +125,7 @@ const STREAM_SIZE = 40;
 export async function listRandom(viewerId: string, filter: Categories): Promise<StreamBatch> {
   const items = await db()<StreamItem[]>`
     select ${thumbColumns()}, to_json(a.created_at) as "createdAt", greatest(a.width_mm, a.height_mm) as "longMm",
+      a.subjects, a.media, a.size_type as "sizeType", a.width_mm as "widthMm", a.height_mm as "heightMm",
       json_build_object('publicId', u.public_id, 'nickname', u.nickname, 'avatar', u.avatar_rev) as owner,
       a.user_id = ${viewerId} as "isMine", ${reactionsJson(viewerId)} as reactions, ${refsJson(viewerId)} as refs, a.refs_private and a.user_id = ${viewerId} as "refsPrivate"
     from artworks a join users u on u.id = a.user_id

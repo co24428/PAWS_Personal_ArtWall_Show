@@ -17,6 +17,7 @@ export class ArtStream {
   private view: View | null = null;
   private track: HTMLElement | null = null;
   private offset = 0;
+  private velocity = 0;
   private end = 0;
   private nextKey = 0;
   private queue: StreamItem[] = [];
@@ -76,9 +77,17 @@ export class ArtStream {
     this.move(-dx);
   }
 
-  /** 흐르는 동안 매 프레임 부른다. speed는 초당 픽셀. */
+  /** 손을 놓은 뒤 미끄러지는 속도(초당 픽셀, 오른쪽이 양수) */
+  fling(velocity: number) {
+    this.velocity = velocity;
+  }
+
+  /** 매 프레임 부른다. speed는 흐르는 속도(초당 픽셀). 미끄러짐은 1초에 4%로 줄어든다. */
   tick(seconds: number, speed: number) {
-    this.move(speed * Math.min(seconds, 0.05));
+    const dt = Math.min(seconds, 0.05);
+    if (Math.abs(this.velocity) > 8) this.velocity *= 0.04 ** dt;
+    else this.velocity = 0;
+    this.move(speed * dt - this.velocity * dt);
   }
 
   private move(by: number) {

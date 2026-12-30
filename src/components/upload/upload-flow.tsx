@@ -1,15 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { addTransitionType, startTransition, useEffect, useRef, useState, type DragEvent } from "react";
+import { addTransitionType, startTransition, useEffect, useRef, useState } from "react";
 import { createArtwork } from "@/app/actions";
 import { isMedium, isSize } from "@/lib/catalog";
 import { loadSource, type Source } from "@/lib/client/image";
+import { takePendingFiles } from "@/lib/client/pending-files";
 import { FormError } from "../form-error";
 import { InfoFields, type DraftInfo } from "../info-fields";
 import { RefPicker, releaseRefs, type RefDraft } from "../ref-picker";
 import { AdjustStep } from "./adjust-step";
-import { CropStep } from "./crop-step";
+import { BackButton } from "../back-button";
+import { TopBar } from "../top-bar";
+import { CropStep, DarkBackdrop, darkNext } from "./crop-step";
+import { PICK_HINT, PickFiles } from "./pick-files";
+import { StepBack } from "./step-back";
 import { saveErrorMessage, sendImages, sendRefs, toArtRefs } from "./send-images";
 import { StepView } from "./step-view";
 import { useImageEdit } from "./use-image-edit";
@@ -17,7 +22,6 @@ import { useImageEdit } from "./use-image-edit";
 const LAST_USED = "paws:last-used";
 const STEPS = ["pick", "crop", "adjust", "info"] as const;
 type Step = (typeof STEPS)[number];
-const TITLES: Record<Step, string> = { pick: "그림 올리기", crop: "그림만 잘라내기", adjust: "보정", info: "그림 정보" };
 
 const emptyInfo: DraftInfo = {
   title: "", description: "", subjects: [], media: [], sizeType: "postcard", widthMm: null, heightMm: null, isPublic: true, refsPrivate: false,
@@ -51,6 +55,7 @@ export function UploadFlow() {
   // 여러 장을 고르면 한 장씩 이어서 편집한다
   const [queue, setQueue] = useState<{ files: File[]; index: number }>({ files: [], index: 0 });
   const [note, setNote] = useState("");
+  const [thumb, setThumb] = useState("");
   const savedCount = useRef(0);
   const saved = useRef<{ id: string; done: Set<string> } | null>(null);
 
@@ -88,7 +93,7 @@ export function UploadFlow() {
       return;
     }
     // 열지 못한 사진이 없으면 바로 내 그림으로, 있으면 남아서 알려 준다
-    if (!skipped && savedCount.current) return router.push("/me", { transitionTypes: ["pop"] });
+    if (!skipped && savedCount.current) return router.push("/me", { transitionTypes: ["down"] });
     go("pick", "pop");
     if (savedCount.current) setNote(`${savedCount.current}장을 저장했어요. 열 수 없는 사진 ${skipped}장은 건너뛰었어요.`);
     else if (skipped) setError(files.length > 1 ? "고른 사진을 모두 열 수 없었어요. JPG, PNG, WebP, HEIC 사진을 골라 주세요." : failure);
@@ -103,6 +108,14 @@ export function UploadFlow() {
     await openFrom(files, 0);
     setBusy(false);
   };
+
+  // 탭 바의 시트에서 고른 사진이 있으면 바로 편집을 시작한다
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    pick(takePendingFiles());
+  });
 
   const skip = async () => {
     setBusy(true);
@@ -138,79 +151,65 @@ export function UploadFlow() {
     }
   };
 
-  const back = STEPS[STEPS.indexOf(step) - 1];
-  const next = STEPS[STEPS.indexOf(step) + 1];
-
   const total = queue.files.length;
   const isLast = queue.index === total - 1;
   const carried = queue.index > 0 && (border.width > 0 || Object.values(filters).some(Boolean));
+  const progress = total > 1 && <span className="block text-[0.8125rem] font-normal text-muted" role="status">{total}장 중 {queue.index + 1}번째</span>;
+  const noteBox = "mb-4 rounded-2xl px-4 py-3 text-sm";
 
   return (
-    <div className="mx-auto max-w-xl">
-      {step !== "pick" && total > 1 && (
-        <div className="mb-4">
-          <p className="text-sm font-medium text-muted" role="status">{total}장 중 {queue.index + 1}번째</p>
-          <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-fill">
-            <div className="h-full origin-left rounded-full bg-accent transition-transform duration-500 ease-ios" style={{ transform: `scaleX(${(queue.index + 1) / total})` }} />
-          </div>
-        </div>
-      )}
-      <h1 className="mb-5 text-2xl font-bold">{TITLES[step]}</h1>
-      {note && (step === "pick" || step === "crop") && <p role="status" className="mb-4 rounded-xl bg-fill px-4 py-3 text-sm">{note}</p>}
-      {step === "adjust" && carried && <p className="mb-4 rounded-xl bg-fill px-4 py-3 text-sm">앞 그림의 보정과 테두리를 이어서 적용했어요.</p>}
+    <div className="mx-auto -mt-[calc(1rem+env(safe-area-inset-top))] max-w-xl md:-mt-6">
       <StepView key={`${queue.index}-${step}`}>
-        {step === "pick" && <PickStep busy={busy} onPick={pick} />}
-        {step === "crop" && <CropStep edit={edit} />}
-        {step === "adjust" && <AdjustStep edit={edit} onError={setError} />}
-        {step === "info" && (
-          <div className="space-y-7">
-            <InfoFields value={info} onChange={setInfo} />
-            <RefPicker
-              value={refs} onChange={setRefs} isPublic={info.isPublic}
-              isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
+        {step === "pick" && (
+          <>
+            <TopBar left={<BackButton close />} title="그림 올리기" />
+            {note && <p role="status" className={`${noteBox} bg-fill`}>{note}</p>}
+            <p className="mb-5 text-base text-[#5c5c61]" role="status">{busy ? "사진을 여는 중…" : PICK_HINT}</p>
+            <PickFiles onPick={pick} disabled={busy} />
+          </>
+        )}
+        {step === "crop" && (
+          <div className="text-white">
+            <DarkBackdrop />
+            <TopBar dark left={<BackButton close dark />} title={<>그림만 잘라내기{progress}</>} right={<button type="button" className={darkNext} onClick={() => go("adjust")} disabled={busy}>다음</button>} />
+            {note && <p role="status" className={`${noteBox} bg-white/12`}>{note}</p>}
+            <CropStep
+              edit={edit}
+              left={total > 1
+                ? <button type="button" className="press h-11 px-1.5 disabled:opacity-35" onClick={skip} disabled={busy}>건너뛰기</button>
+                : <button type="button" className="press h-11 px-1.5" onClick={() => go("pick")}>다른 사진</button>}
             />
           </div>
         )}
+        {step === "adjust" && (
+          <>
+            <TopBar left={<StepBack onClick={() => go("crop")} />} title={<>보정{progress}</>} right={<button type="button" className="btn-primary" onClick={() => { setThumb(edit.preview()); go("info"); }}>다음</button>} />
+            {carried && <p className={`${noteBox} bg-fill`}>앞 그림의 보정과 테두리를 이어서 적용했어요.</p>}
+            <AdjustStep edit={edit} onError={setError} />
+          </>
+        )}
+        {step === "info" && (
+          <>
+            <TopBar
+              left={<StepBack onClick={() => go("adjust")} disabled={busy} />} title={<>그림 정보{progress}</>}
+              right={<button type="button" className="btn-primary" onClick={save} disabled={busy}>{busy ? "저장 중…" : isLast ? "저장" : "저장하고 다음"}</button>}
+            />
+            <FormError message={error} />
+            <div className="space-y-6">
+              <InfoFields
+                value={info} onChange={setInfo}
+                // eslint-disable-next-line @next/next/no-img-element -- 브라우저 안에서 만든 미리보기
+                thumb={<img src={thumb} alt="올릴 그림" className="max-h-21.5 w-15.5 object-contain" style={border.width ? { border: `1px solid ${border.color}` } : undefined} />}
+              />
+              <RefPicker
+                value={refs} onChange={setRefs} isPublic={info.isPublic}
+                isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
+              />
+            </div>
+          </>
+        )}
       </StepView>
-      <FormError message={error} />
-      {step !== "pick" && (
-        <div className="mt-6 flex gap-2">
-          {step === "crop" && total > 1 ? (
-            <button type="button" className="btn-quiet" onClick={skip} disabled={busy}>건너뛰기</button>
-          ) : (
-            <button type="button" className="btn-quiet" onClick={() => go(back)} disabled={busy}>{step === "crop" ? "다른 사진" : "이전"}</button>
-          )}
-          {next ? (
-            <button type="button" className="btn-primary flex-1" onClick={() => go(next)} disabled={busy}>다음</button>
-          ) : (
-            <button type="button" className="btn-primary flex-1" onClick={save} disabled={busy}>{busy ? "저장 중…" : isLast ? "저장" : "저장하고 다음 그림"}</button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PickStep({ busy, onPick }: { busy: boolean; onPick: (files: File[]) => void }) {
-  const [over, setOver] = useState(false);
-  const input = (id: string, capture?: "environment") => (
-    <input
-      id={id} type="file" accept="image/*,.heic,.heif" capture={capture} multiple={!capture} className="peer sr-only" disabled={busy}
-      onChange={(e) => { onPick([...(e.target.files ?? [])]); e.target.value = ""; }}
-    />
-  );
-  return (
-    <div
-      onDragOver={(e: DragEvent) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-      onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); onPick([...e.dataTransfer.files]); }}
-      className={`rounded-3xl border-2 border-dashed px-6 py-16 text-center transition-colors ${over ? "border-accent bg-fill" : "border-line bg-paper"}`}
-    >
-      <p className="font-medium" role="status">{busy ? "사진을 여는 중…" : "그림을 찍거나 사진을 골라 주세요"}</p>
-      <p className="mt-1 text-sm text-muted">여러 장을 고르면 한 장씩 이어서 편집해요. 비스듬히 찍어도 반듯하게 펼 수 있어요.</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
-        <div>{input("camera", "environment")}<label htmlFor="camera" className="btn-quiet cursor-pointer peer-focus-visible:outline-2 pointer-fine:hidden">촬영하기</label></div>
-        <div>{input("album")}<label htmlFor="album" className="btn-primary cursor-pointer peer-focus-visible:outline-2">사진 고르기</label></div>
-      </div>
+      {step !== "info" && <FormError message={error} />}
     </div>
   );
 }

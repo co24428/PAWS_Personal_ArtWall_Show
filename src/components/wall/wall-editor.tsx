@@ -2,7 +2,7 @@
 
 import Konva from "konva";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Layer, Rect, Stage, Transformer } from "react-konva";
 import type { ArtworkThumb, Wall } from "@/lib/types";
 import {
@@ -11,6 +11,8 @@ import {
 import { ArtImage } from "../art-image";
 import { Swatch } from "../border-picker";
 import { ConfirmDialog } from "../confirm-dialog";
+import { CheckIcon, FitIcon, MinusIcon, PlusIcon, RedoIcon, UndoIcon } from "../icons";
+import { RangeRow } from "../range";
 import { Segmented } from "../segmented";
 import { Switch } from "../switch";
 import { ArtNode } from "./art-node";
@@ -165,7 +167,7 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
   const leave = async () => {
     setLeaving(true);
     if (await flush()) {
-      router.replace(`/wall/${id}`, { transitionTypes: ["pop"] });
+      router.replace(`/wall/${id}`, { transitionTypes: ["down"] });
       router.refresh();
     } else setLeaving(false);
   };
@@ -175,20 +177,31 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
   const last = wall.items.length - 1;
   const preset = (Object.keys(PRESETS) as (keyof typeof PRESETS)[]).find((k) => PRESETS[k].width === wall.width && PRESETS[k].height === wall.height);
 
+  const statusText = status === "error"
+    ? <button className="press font-medium text-danger" onClick={flush}>저장하지 못했어요. 다시 시도</button>
+    : status === "saving" ? "저장 중…" : "저장됨";
+  const done = (className: string) => <button className={`btn-primary ${className}`} onClick={leave} disabled={leaving}>완료</button>;
+  const tools = selection && [
+    { name: "맨 앞", run: () => layer("front"), off: index === last }, { name: "앞으로", run: () => layer("forward"), off: index === last },
+    { name: "뒤로", run: () => layer("backward"), off: index === 0 }, { name: "맨 뒤", run: () => layer("back"), off: index === 0 },
+  ];
+  const isCustomColor = !WALL_COLORS.some(([, hex]) => hex === wall.background);
+
   return (
-    <div className="fixed inset-0 z-20 flex flex-col bg-wall">
-      <header className="bar z-10 flex items-center gap-1 border-b border-line px-2 pt-[env(safe-area-inset-top)]">
-        <button className="press flex size-11 items-center justify-center disabled:opacity-30" aria-label="실행 취소" onClick={undo} disabled={!canUndo}><Icon d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6" /></button>
-        <button className="press flex size-11 items-center justify-center disabled:opacity-30" aria-label="다시 실행" onClick={redo} disabled={!canRedo}><Icon d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6" /></button>
-        <p role="status" className="min-w-0 flex-1 text-center text-sm text-muted">
-          {status === "error"
-            ? <button className="press min-h-11 font-medium text-danger" onClick={flush}>저장하지 못했어요. 다시 시도</button>
-            : status === "saving" ? "저장 중…" : "저장됨"}
-        </p>
-        <button className="btn-primary my-2 min-h-9 px-4 text-sm" onClick={leave} disabled={leaving}>완료</button>
+    <div className="fixed inset-0 z-20 flex flex-col bg-[#ececed] md:flex-row">
+      <header className="pointer-events-none absolute inset-x-4 top-[calc(1rem+env(safe-area-inset-top))] z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 md:right-81">
+        <div className="glass pointer-events-auto flex justify-self-start rounded-full">
+          <button className="press grid h-11 w-12 place-items-center disabled:opacity-35" aria-label="실행 취소" onClick={undo} disabled={!canUndo}><UndoIcon /></button>
+          <button className="press grid h-11 w-12 place-items-center disabled:opacity-35" aria-label="다시 실행" onClick={redo} disabled={!canRedo}><RedoIcon /></button>
+        </div>
+        <div className="pointer-events-auto min-w-0 max-w-40 text-center md:max-w-80">
+          <h1 className="truncate text-[1.0625rem] leading-5.5 font-semibold tracking-normal">{wall.title}</h1>
+          <p role="status" className="truncate text-[0.8125rem] leading-4.5 text-muted">{statusText}</p>
+        </div>
+        {done("pointer-events-auto justify-self-end md:hidden")}
       </header>
 
-      <div ref={holder} data-testid="stage" className="relative min-h-0 flex-1 touch-none overflow-hidden">
+      <div ref={holder} data-testid="stage" className="relative mt-[calc(4.25rem+env(safe-area-inset-top))] min-h-0 flex-1 touch-none overflow-hidden md:mt-16">
         {size && (
           <Stage
             ref={stage} width={size.width} height={size.height} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale} draggable
@@ -203,13 +216,13 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
             onTouchMove={onTouchMove} onTouchEnd={() => { pinch.current = null; }}
           >
             <Layer listening={false}>
-              <Rect width={wall.width} height={wall.height} fill={wall.background} shadowColor="#000" shadowOpacity={0.18} shadowBlur={24} />
+              <Rect width={wall.width} height={wall.height} fill={wall.background} shadowColor="#000" cornerRadius={wall.width * 0.012} shadowOpacity={0.16} shadowBlur={40} shadowOffsetY={16} />
               {grid && Array.from({ length: grid.count }, (_, i) => {
                 const c = grid.center(i);
                 return (
                   <Rect
                     key={i} x={c.x - grid.cell / 2} y={c.y - grid.cell / 2} width={grid.cell} height={grid.cell} cornerRadius={grid.cell * 0.03}
-                    stroke="#7d8783" strokeWidth={1} strokeScaleEnabled={false} dash={[4, 4]} opacity={0.55}
+                    fill="rgba(255,255,255,0.22)" stroke="rgba(60,70,66,0.22)" strokeWidth={1} strokeScaleEnabled={false}
                   />
                 );
               })}
@@ -228,80 +241,83 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
               })}
               <Transformer
                 ref={transformer} keepRatio flipEnabled={false} resizeEnabled={wall.mode === "free"} rotateEnabled={wall.mode === "free"}
-                enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]} rotationSnaps={[0, 90, 180, 270]}
-                anchorSize={16} anchorCornerRadius={8} anchorStroke="#1f5c4d" borderStroke="#1f5c4d" borderStrokeWidth={2} rotateAnchorOffset={28}
+                enabledAnchors={["bottom-right"]} rotationSnaps={[0, 90, 180, 270]} rotationSnapTolerance={3}
+                anchorSize={18} anchorCornerRadius={9} anchorStroke="#1f5c4a" anchorStrokeWidth={2} borderStroke="#1f5c4a" borderStrokeWidth={2} rotateAnchorOffset={28}
+                anchorStyleFunc={(anchor) => { if (anchor.hasName("rotater")) anchor.setAttrs({ width: 24, height: 24, offsetX: 12, offsetY: 12, cornerRadius: 12, strokeWidth: 0, shadowColor: "#000", shadowOpacity: 0.25, shadowBlur: 8, shadowOffsetY: 2 }); }}
                 boundBoxFunc={(prev, next) => (Math.abs(next.width) < 16 ? prev : next)}
               />
             </Layer>
           </Stage>
         )}
-        <div className="bar absolute top-3 right-3 flex flex-col rounded-full border border-line shadow-sm">
-          <button className="press flex size-11 items-center justify-center" aria-label="확대" onClick={() => zoomCenter(1.5)}><Icon d="M12 6v12M6 12h12" /></button>
-          <button className="press flex size-11 items-center justify-center" aria-label="축소" onClick={() => zoomCenter(1 / 1.5)}><Icon d="M6 12h12" /></button>
-          <button className="press flex size-11 items-center justify-center disabled:opacity-30" aria-label="화면 맞춤" onClick={() => setZoomed(null)} disabled={!zoomed}><Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></button>
+        <div className="glass absolute bottom-4 left-4 hidden w-13 flex-col rounded-full p-1 md:flex">
+          <button className="press grid h-11 place-items-center" aria-label="확대" onClick={() => zoomCenter(1.5)}><PlusIcon className="size-4.5" /></button>
+          <button className="press grid h-11 place-items-center" aria-label="축소" onClick={() => zoomCenter(1 / 1.5)}><MinusIcon /></button>
         </div>
-        {notice && <p role="alert" className="absolute inset-x-4 bottom-4 mx-auto w-fit rounded-2xl bg-ink px-4 py-2.5 text-center text-sm text-white shadow-lg">{notice}</p>}
+        {zoomed && <button className="btn-round absolute right-4 bottom-4" aria-label="화면에 맞추기" onClick={() => setZoomed(null)}><FitIcon /></button>}
+        {notice && <p role="alert" className="glass-dark absolute inset-x-4 bottom-4 mx-auto w-fit rounded-2xl px-4 py-2.5 text-center text-sm text-white">{notice}</p>}
       </div>
 
-      {selection && panel === "art" && (
-        <div role="toolbar" aria-label="고른 그림" className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-line bg-paper px-3 py-2 sm:justify-center">
-          <Tool onClick={() => layer("front")} disabled={index === last}>맨 앞</Tool>
-          <Tool onClick={() => layer("forward")} disabled={index === last}>앞으로</Tool>
-          <Tool onClick={() => layer("backward")} disabled={index === 0}>뒤로</Tool>
-          <Tool onClick={() => layer("back")} disabled={index === 0}>맨 뒤</Tool>
-          <Tool onClick={() => remove(selection)} danger>벽에서 내리기</Tool>
+      {tools && panel === "art" && (
+        <div role="toolbar" aria-label="고른 그림" className="glass mx-4 mt-1 grid h-11 shrink-0 animate-[pop_250ms_var(--ease-spring)] grid-cols-5 rounded-full bg-white/88 px-1.5 text-[0.9375rem] md:hidden">
+          {tools.map((t) => <button key={t.name} className="press disabled:opacity-35" onClick={t.run} disabled={t.off}>{t.name}</button>)}
+          <button className="press text-danger" aria-label="벽에서 내리기" onClick={() => remove(selection!)}>내리기</button>
         </div>
       )}
 
-      <section className="border-t border-line bg-paper px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-3xl">
-          <div className="mx-auto mb-3 max-w-64">
-            <Segmented label="편집 메뉴" value={panel} onChange={setPanel} options={[["art", "내 그림"], ["wall", "벽 설정"]]} />
+      <section
+        aria-label="편집 도구"
+        className="glass mx-2 mt-2 mb-[calc(0.5rem+env(safe-area-inset-bottom)*0.4)] shrink-0 rounded-[38px] bg-white/90 pt-3.5 md:m-3 md:ml-0 md:w-74 md:overflow-y-auto md:rounded-[26px] md:px-5 md:pb-5"
+      >
+        <div className="mx-15 mb-3.5 md:hidden">
+          <Segmented label="편집 메뉴" value={panel} onChange={setPanel} options={[["art", "내 그림"], ["wall", "벽 설정"]]} />
+        </div>
+        <div className="mb-3.5 hidden items-center justify-between md:flex"><h2 className="text-xl font-bold">내 그림</h2>{done("min-h-10")}</div>
+        <div className={panel === "art" ? "" : "hidden md:block"}>
+          <Drawer artworks={artworks} hung={hung} selected={selection} onAdd={add} toWall={toWall} onSelectHung={setSelected} />
+        </div>
+        {tools && (
+          <div className="mt-6.5 hidden md:block">
+            <h2 className="section-label">고른 그림</h2>
+            <div className="grid grid-cols-2 overflow-hidden rounded-[18px] bg-fill text-[0.9375rem]">
+              {tools.map((t) => <button key={t.name} className="press h-11 disabled:opacity-35" onClick={t.run} disabled={t.off}>{t.name}</button>)}
+              <button className="press col-span-2 h-11 border-t border-black/10 text-danger" onClick={() => remove(selection!)}>벽에서 내리기</button>
+            </div>
           </div>
-          {panel === "art" ? (
-            <Drawer artworks={artworks} hung={hung} onAdd={add} toWall={toWall} onSelectHung={setSelected} />
-          ) : (
-            <div className="grid max-h-[34dvh] gap-x-10 gap-y-4 overflow-y-auto pb-1 sm:grid-cols-2">
-              <div className="space-y-3 sm:col-span-2">
-                <TitleInput key={wall.title} value={wall.title} onCommit={(title) => commit((w) => (w.title === title ? w : { ...w, title }))} />
-                <Switch label="공개" hint={wall.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={wall.isPublic} onChange={(isPublic) => commit((w) => ({ ...w, isPublic }))} />
+        )}
+        <div className={`no-scrollbar max-h-[34dvh] overflow-y-auto px-6 pb-5 md:mt-6.5 md:max-h-none md:overflow-visible md:p-0 ${panel === "wall" ? "" : "hidden md:block"}`}>
+          <h2 className="section-label hidden md:block">벽</h2>
+          <div className="divide-y divide-black/8">
+            <Row label="이름"><TitleInput key={wall.title} value={wall.title} onCommit={(title) => commit((w) => (w.title === title ? w : { ...w, title }))} /></Row>
+            <Row label="배치">
+              <div className="w-42"><Segmented label="배치 방식" value={wall.mode} options={[["grid", "격자"], ["free", "자유"]]} onChange={(mode) => commit((w) => ({ ...w, mode }))} /></div>
+            </Row>
+            <Row label="벽 색">
+              <div role="group" aria-label="벽 색" className="-mr-1 flex">
+                {[...WALL_COLORS, ...(isCustomColor ? [["지금 색", wall.background] as const] : [])].map(([name, color]) => (
+                  <button key={color} aria-label={`벽 색 ${name}`} aria-pressed={wall.background === color} onClick={() => commit((w) => ({ ...w, background: color }))} className="press grid h-11 w-10 place-items-center">
+                    <Swatch color={color} active={wall.background === color} />
+                  </button>
+                ))}
               </div>
-              <div className="space-y-3">
-                <Segmented
-                  label="배치 방식" value={wall.mode} options={[["grid", "격자"], ["free", "자유"]]}
-                  onChange={(mode) => commit((w) => ({ ...w, mode }))}
-                />
-                {wall.mode === "grid" ? (
-                  <>
-                    <Slider name="열 수" min={1} max={12} value={wall.gridCols} onChange={(gridCols) => commit((w) => changeSettings(w, { gridCols }, ratios), "cols")} />
-                    <Slider name="마진" min={0} max={200} step={5} value={wall.gridMargin} onChange={(gridMargin) => commit((w) => changeSettings(w, { gridMargin }, ratios), "margin")} />
-                    <button className="btn-quiet w-full" disabled={!wall.items.length || isAligned(wall, ratios)} onClick={() => commit((w) => alignToGrid(w, ratios))}>격자로 정렬</button>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted">그림을 끌어 옮기고, 모서리로 크기를, 위쪽 점으로 회전을 조절하세요.</p>
-                )}
-              </div>
-              <div className="space-y-3">
-                <div role="group" aria-label="벽 크기" className="flex flex-wrap gap-1.5">
-                  {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((key) => (
-                    <Tool key={key} active={preset === key} onClick={() => resizeWall(PRESETS[key])}>{PRESETS[key].label}</Tool>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2" key={`${wall.width}x${wall.height}`}>
-                  <SizeInput label="벽 가로" value={wall.width} onCommit={(width) => resizeWall({ width, height: wall.height })} />
-                  ×
-                  <SizeInput label="벽 세로" value={wall.height} onCommit={(height) => resizeWall({ width: wall.width, height })} />
-                </div>
-                <div role="group" aria-label="벽 색" className="flex flex-wrap">
-                  {WALL_COLORS.map((color) => (
-                    <button key={color} aria-label={`벽 색 ${color}`} aria-pressed={wall.background === color} onClick={() => commit((w) => ({ ...w, background: color }))} className="press flex size-11 items-center justify-center">
-                      <Swatch color={color} active={wall.background === color} />
-                    </button>
-                  ))}
-                </div>
+            </Row>
+            {wall.mode === "grid" && (
+              <>
+                <RangeRow name="열 수" aria-label="열 수" min={1} max={12} value={wall.gridCols} onValue={(gridCols) => commit((w) => changeSettings(w, { gridCols }, ratios), "cols")} />
+                <RangeRow name="마진" aria-label="마진" min={0} max={200} step={5} value={wall.gridMargin} onValue={(gridMargin) => commit((w) => changeSettings(w, { gridMargin }, ratios), "margin")} />
+                <button className="btn-text w-full" disabled={!wall.items.length || isAligned(wall, ratios)} onClick={() => commit((w) => alignToGrid(w, ratios))}>격자로 정렬</button>
+              </>
+            )}
+            <div className="py-3">
+              <p className="mb-2">벽 크기</p>
+              <div className="mb-2.5"><Segmented label="벽 크기" value={preset ?? ""} options={(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((k) => [k as string, PRESETS[k].label] as const)} onChange={(k) => resizeWall(PRESETS[k as keyof typeof PRESETS])} /></div>
+              <div className="flex items-center gap-2" key={`${wall.width}x${wall.height}`}>
+                <SizeInput label="벽 가로" value={wall.width} onCommit={(width) => resizeWall({ width, height: wall.height })} />
+                ×
+                <SizeInput label="벽 세로" value={wall.height} onCommit={(height) => resizeWall({ width: wall.width, height })} />
               </div>
             </div>
-          )}
+            <Switch label="공개" hint={wall.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={wall.isPublic} onChange={(isPublic) => commit((w) => ({ ...w, isPublic }))} />
+          </div>
         </div>
       </section>
 
@@ -314,35 +330,14 @@ export default function WallEditor({ id, initial, artworks }: { id: string; init
   );
 }
 
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
-  );
-}
-
-function Tool({ active, danger, ...props }: { active?: boolean; danger?: boolean } & React.ComponentProps<"button">) {
-  return (
-    <button
-      {...props} aria-pressed={active}
-      className={`press min-h-10 shrink-0 rounded-full px-4 text-sm font-medium disabled:opacity-35 ${active ? "bg-accent text-white" : danger ? "bg-fill text-danger" : "bg-fill"}`}
-    />
-  );
-}
-
-function Slider({ name, value, onChange, ...range }: { name: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number }) {
-  return (
-    <label className="grid grid-cols-[3rem_1fr_2.5rem] items-center gap-3 text-sm font-medium">
-      {name}
-      <input type="range" {...range} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <output className="text-right text-muted tabular-nums">{value}</output>
-    </label>
-  );
-}
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex min-h-13 items-center justify-between gap-3"><span className="shrink-0">{label}</span>{children}</div>
+);
 
 function TitleInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   return (
     <input
-      aria-label="전시 이름" className="input" maxLength={40} defaultValue={value}
+      aria-label="전시 이름" className="h-10 min-w-0 flex-1 bg-transparent text-right text-base" maxLength={40} defaultValue={value}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       onBlur={(e) => {
         const next = e.target.value.trim();
@@ -357,7 +352,7 @@ function TitleInput({ value, onCommit }: { value: string; onCommit: (v: string) 
 function SizeInput({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
   return (
     <input
-      type="number" inputMode="numeric" aria-label={label} className="input min-w-0" min={500} max={10000} defaultValue={value}
+      type="number" inputMode="numeric" aria-label={label} className="input min-w-0 rounded-xl py-2 text-center" min={500} max={10000} defaultValue={value}
       onKeyDown={(e) => {
         if (e.key !== "Enter") return;
         // 막지 않으면 같은 Enter가 새로 뜬 확인창의 버튼까지 누른다
@@ -377,8 +372,8 @@ function SizeInput({ label, value, onCommit }: { label: string; value: number; o
 type Ghost = { artwork: ArtworkThumb; x: number; y: number };
 
 /** 내 그림 서랍. 탭하면 바로 걸리고, 위로 끌면 원하는 자리에 놓인다. */
-function Drawer({ artworks, hung, onAdd, toWall, onSelectHung }: {
-  artworks: ArtworkThumb[]; hung: Set<string>; onAdd: (id: string, at?: { x: number; y: number }) => void;
+function Drawer({ artworks, hung, selected, onAdd, toWall, onSelectHung }: {
+  artworks: ArtworkThumb[]; hung: Set<string>; selected: string | null; onAdd: (id: string, at?: { x: number; y: number }) => void;
   toWall: (x: number, y: number) => { x: number; y: number } | null; onSelectHung: (id: string) => void;
 }) {
   const press = useRef<{ id: string; x: number; y: number; dragging: boolean } | null>(null);
@@ -413,19 +408,19 @@ function Drawer({ artworks, hung, onAdd, toWall, onSelectHung }: {
   if (!artworks.length) return <p className="py-6 text-center text-sm text-muted">먼저 그림을 올려 주세요.</p>;
   return (
     <>
-      <ul className="no-scrollbar -mx-4 flex touch-pan-x gap-2 overflow-x-auto px-4 pb-1" aria-label="내 그림">
+      <ul className="no-scrollbar flex touch-pan-x gap-3 overflow-x-auto px-5 pt-0.5 pb-5 md:grid md:grid-cols-3 md:overflow-visible md:p-0" aria-label="내 그림">
         {artworks.map((artwork) => {
           const on = hung.has(artwork.id);
           return (
             <li key={artwork.id} className="shrink-0">
               <button
-                className="press relative block w-20 touch-pan-x select-none" aria-label={`${artwork.title || "제목 없는 그림"}${on ? " (걸려 있음)" : " 걸기"}`}
+                className="press relative block w-17.5 touch-pan-x select-none md:w-full" aria-label={`${artwork.title || "제목 없는 그림"}${on ? " (걸려 있음)" : " 걸기"}`}
                 onPointerDown={(e) => down(artwork, e)} onPointerMove={(e) => move(artwork, e)}
                 onPointerUp={(e) => end(e, false)} onPointerCancel={(e) => end(e, true)} onContextMenu={(e) => e.preventDefault()}
                 onClick={() => { if (swallowClick.current) swallowClick.current = false; else if (on) onSelectHung(artwork.id); else onAdd(artwork.id); }}
               >
-                <ArtImage artwork={artwork} kind="thumb" square className={`rounded-lg transition-opacity duration-300 ${on ? "opacity-35" : ""}`} />
-                {on && <span className="absolute inset-0 flex items-center justify-center text-xs font-bold">걸림</span>}
+                <ArtImage artwork={artwork} kind="thumb" crop className={`rounded-[3px] shadow-[0_2px_8px_rgb(40_34_24/0.14)] transition-opacity duration-300 ${on ? "opacity-45" : ""} ${selected === artwork.id ? "ring-2 ring-accent" : ""}`} />
+                <span aria-hidden className={`absolute -right-1.25 -bottom-1.25 grid size-6 place-items-center rounded-full border-2 border-white bg-accent text-white transition-[scale,opacity] duration-300 ease-spring ${on ? "" : "scale-50 opacity-0"}`}><CheckIcon className="h-2.25 w-2.75" /></span>
               </button>
             </li>
           );

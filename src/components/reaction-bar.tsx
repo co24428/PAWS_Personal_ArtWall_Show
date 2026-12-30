@@ -47,16 +47,16 @@ export function ReactionBar({ artworkId, initial, isMine, onChange, refresh }: {
 
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5">
-        <Reaction label="좋아요" active={value.liked} count={value.likes} onClick={() => toggle("like")} color="#d6336c">
+      <div className="flex gap-2.5">
+        <Reaction label="좋아요" active={value.liked} count={value.likes} onClick={() => toggle("like")} color="var(--color-like)">
           <path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 0-7 4.9 4.9 0 0 1 7 0l.4.5.4-.5a4.9 4.9 0 0 1 7 0 4.9 4.9 0 0 1 0 7z" />
         </Reaction>
         {!isMine && (
           <>
-            <Reaction label="관심" active={value.saved} onClick={() => toggle("save")} color="#1f5c4d">
+            <Reaction label="관심" active={value.saved} onClick={() => toggle("save")} color="var(--color-accent)">
               <path d="M6 4h12v16.5l-6-4.6-6 4.6z" />
             </Reaction>
-            <Reaction label="리포스트" active={value.reposted} count={value.reposts} onClick={() => toggle("repost")} color="#1f5c4d" outline>
+            <Reaction label="리포스트" active={value.reposted} count={value.reposts} onClick={() => toggle("repost")} color="var(--color-accent)" outline>
               <path d="M4 12V9.5A2.5 2.5 0 0 1 6.5 7H19M16 4l3 3-3 3M20 12v2.5a2.5 2.5 0 0 1-2.5 2.5H5M8 20l-3-3 3-3" />
             </Reaction>
           </>
@@ -73,11 +73,11 @@ function Reaction({ label, active, count, onClick, color, outline, children }: {
   return (
     <button
       type="button" aria-pressed={active} aria-label={count === undefined ? label : `${label} ${count}`} onClick={onClick}
-      className="press inline-flex min-h-11 items-center gap-1 rounded-full bg-fill px-3 text-sm font-medium" style={active ? { color } : undefined}
+      className="press glass flex h-12.5 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-1 text-[0.9375rem] font-semibold whitespace-nowrap" style={active ? { color } : undefined}
     >
       <svg
-        viewBox="0 0 24 24" aria-hidden className={`size-5.5 transition-transform duration-500 ease-spring ${active ? "scale-115" : ""}`}
-        fill={active && !outline ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active && outline ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round"
+        viewBox="0 0 24 24" aria-hidden className={`size-5.5 transition-transform duration-500 ease-spring shrink-0 ${active ? "scale-110" : ""}`}
+        fill={active && !outline ? "currentColor" : "none"} stroke="currentColor" strokeWidth={active && outline ? 2.3 : 1.9} strokeLinecap="round" strokeLinejoin="round"
       >
         {children}
       </svg>

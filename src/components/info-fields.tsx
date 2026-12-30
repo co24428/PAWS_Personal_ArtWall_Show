@@ -1,51 +1,44 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { entries, MEDIA, SIZES, SUBJECTS } from "@/lib/catalog";
 import type { ArtworkInfo } from "@/lib/types";
+import { Chip } from "./chip";
 import { Switch } from "./switch";
-
-export function Chip({ active, onClick, disabled, children }: { active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-pressed={active} onClick={onClick} disabled={disabled} className={`press disabled:opacity-35 min-h-10 shrink-0 rounded-full px-4 text-sm font-medium ${active ? "bg-accent text-white" : "bg-fill text-ink"}`}>
-      {children}
-    </button>
-  );
-}
 
 export const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
 export type DraftInfo = Omit<ArtworkInfo, "border">;
 
-export function InfoFields({ value, onChange }: { value: DraftInfo; onChange: (value: DraftInfo) => void }) {
+/** thumb는 제목 옆에 놓는 작은 그림 */
+export function InfoFields({ value, onChange, thumb }: { value: DraftInfo; onChange: (value: DraftInfo) => void; thumb: ReactNode }) {
   const set = (patch: Partial<DraftInfo>) => onChange({ ...value, ...patch });
   const mm = (text: string) => (text ? Number(text) : null);
+  const plain = "w-full bg-transparent text-base outline-none placeholder:text-[#8a8a8e]";
   return (
-    <div className="space-y-7">
-      <fieldset>
-        <legend className="label">대상 <span className="font-normal text-muted">여러 개 고를 수 있어요</span></legend>
-        <div className="flex flex-wrap gap-2">
-          {entries(SUBJECTS).map(([key, name]) => (
-            <Chip key={key} active={value.subjects.includes(key)} onClick={() => set({ subjects: toggle(value.subjects, key) })}>{name}</Chip>
-          ))}
+    <div className="space-y-6">
+      <div className="card divide-y divide-line px-4.5 focus-within:outline-3 focus-within:outline-[#6fa593]">
+        <div className="flex items-center gap-4 py-3.5">
+          <div className="flex w-15.5 shrink-0 justify-center">{thumb}</div>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="title" className="text-sm text-muted">제목</label>
+            <input id="title" className={`${plain} h-10 text-xl font-semibold`} maxLength={60} value={value.title} onChange={(e) => set({ title: e.target.value })} placeholder="선택 입력" />
+          </div>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend className="label">재료 <span className="font-normal text-muted">여러 개 고를 수 있어요</span></legend>
-        <div className="flex flex-wrap gap-2">
-          {entries(MEDIA).map(([key, name]) => (
-            <Chip key={key} active={value.media.includes(key)} onClick={() => set({ media: toggle(value.media, key) })}>{name}</Chip>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend className="label">크기 <span className="font-normal text-muted">선택</span></legend>
-        <div className="flex flex-wrap gap-2">
+        <textarea aria-label="설명" className={`${plain} block resize-none py-3.5`} rows={2} maxLength={1000} value={value.description} onChange={(e) => set({ description: e.target.value })} placeholder="설명 (선택 입력)" />
+      </div>
+      <Group label="대상">
+        {entries(SUBJECTS).map(([key, name]) => <Chip light key={key} active={value.subjects.includes(key)} onClick={() => set({ subjects: toggle(value.subjects, key) })}>{name}</Chip>)}
+      </Group>
+      <Group label="재료">
+        {entries(MEDIA).map(([key, name]) => <Chip light key={key} active={value.media.includes(key)} onClick={() => set({ media: toggle(value.media, key) })}>{name}</Chip>)}
+      </Group>
+      <div>
+        <Group label="크기">
           {entries(SIZES).map(([key, { label, mm }]) => (
-            <Chip key={key} active={value.sizeType === key} onClick={() => set({ sizeType: value.sizeType === key ? null : key })}>
-              {label}{mm && <span className="ml-1.5 font-normal opacity-75">{mm[0]}×{mm[1]}</span>}
-            </Chip>
+            <Chip light key={key} active={value.sizeType === key} onClick={() => set({ sizeType: value.sizeType === key ? null : key })}>{label}{mm && ` ${mm[0]}×${mm[1]}`}</Chip>
           ))}
-        </div>
+        </Group>
         {value.sizeType === "custom" && (
           <div className="mt-3 flex items-center gap-2">
             <input type="number" inputMode="numeric" min={1} max={10000} aria-label="가로(mm)" placeholder="가로" className="input" value={value.widthMm ?? ""} onChange={(e) => set({ widthMm: mm(e.target.value) })} />
@@ -54,16 +47,17 @@ export function InfoFields({ value, onChange }: { value: DraftInfo; onChange: (v
             mm
           </div>
         )}
-      </fieldset>
-      <div>
-        <label htmlFor="title" className="label">제목 <span className="font-normal text-muted">선택</span></label>
-        <input id="title" className="input" maxLength={60} value={value.title} onChange={(e) => set({ title: e.target.value })} />
       </div>
-      <div>
-        <label htmlFor="description" className="label">설명 <span className="font-normal text-muted">선택</span></label>
-        <textarea id="description" className="input" rows={3} maxLength={1000} value={value.description} onChange={(e) => set({ description: e.target.value })} />
+      <div className="card px-4.5">
+        <Switch label="공개" hint={value.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={value.isPublic} onChange={(isPublic) => set({ isPublic })} />
       </div>
-      <Switch label="공개" hint={value.isPublic ? "다른 사람도 볼 수 있어요" : "나만 볼 수 있어요"} checked={value.isPublic} onChange={(isPublic) => set({ isPublic })} />
     </div>
   );
 }
+
+const Group = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div role="group" aria-label={label}>
+    <p className="section-label">{label}</p>
+    <div className="flex flex-wrap gap-2">{children}</div>
+  </div>
+);

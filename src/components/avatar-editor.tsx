@@ -6,6 +6,7 @@ import { clampCrop, cropSide, MAX_ZOOM, type AvatarCrop } from "@/lib/avatar-cro
 import { encode, loadSource, type Source } from "@/lib/client/image";
 import type { Person } from "@/lib/types";
 import { Avatar } from "./avatar";
+import { Range } from "./range";
 import { FormError } from "./form-error";
 
 const VIEW = 264;
@@ -74,7 +75,7 @@ export function AvatarEditor({ person }: { person: Person }) {
               id="avatar" type="file" accept="image/*,.heic,.heif" className="peer sr-only" disabled={busy}
               onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }}
             />
-            <label htmlFor="avatar" className="btn-quiet cursor-pointer peer-focus-visible:outline-2">{person.avatar ? "사진 바꾸기" : "프로필 사진 넣기"}</label>
+            <label htmlFor="avatar" className="btn-quiet cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-[#6fa593]">{person.avatar ? "사진 바꾸기" : "프로필 사진 넣기"}</label>
           </div>
           {person.avatar && <button type="button" className="btn-quiet text-danger" disabled={busy} onClick={() => send({ method: "DELETE" })}>사진 지우기</button>}
         </div>
@@ -83,7 +84,7 @@ export function AvatarEditor({ person }: { person: Person }) {
       </div>
 
       <dialog ref={dialog} className="sheet" aria-labelledby="avatar-title" onClose={() => { setSource(null); setError(undefined); }}>
-        <h2 id="avatar-title" className="text-lg font-bold">프로필 사진</h2>
+        <h2 id="avatar-title" className="text-[1.375rem] leading-7 font-bold">프로필 사진</h2>
         <p className="mt-1 text-sm text-muted">끌어서 옮기고, 두 손가락이나 막대로 확대하세요.</p>
         {source && <Cropper source={source} crop={crop} onChange={setCrop} />}
         {source && <FormError message={error} />}
@@ -141,10 +142,7 @@ function Cropper({ source, crop, onChange }: { source: Source; crop: AvatarCrop;
           }}
         />
       </div>
-      <input
-        type="range" aria-label="확대" min={1} max={MAX_ZOOM} step={0.01} value={crop.zoom} className="mx-auto mt-3 block max-w-66"
-        onChange={(e) => { const zoom = Number(e.target.value); onChange((c) => clampCrop({ ...c, zoom }, size)); }}
-      />
+      <div className="mx-auto mt-3 max-w-66"><Range aria-label="확대" min={1} max={MAX_ZOOM} step={0.01} value={crop.zoom} onValue={(zoom) => onChange((c) => clampCrop({ ...c, zoom }, size))} /></div>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BackButton } from "@/components/back-button";
 import { ArtworkGrid } from "@/components/artwork-grid";
 import { LibraryList } from "@/components/library-list";
 import { Notice } from "@/components/notice";
@@ -25,7 +26,7 @@ export default async function UserPage({ params }: PageProps<"/u/[publicId]">) {
   ]);
   return (
     <PageTransition>
-      <ProfileHeader profile={profile} count={count} />
+      <ProfileHeader profile={profile} count={count} left={<BackButton />} />
       <ProfileTabs
         tabs={[
           {

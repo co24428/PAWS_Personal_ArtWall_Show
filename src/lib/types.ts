@@ -74,6 +74,6 @@ export type ReactionKind = "like" | "save" | "repost";
 export type Reactions = { likes: number; reposts: number; liked: boolean; saved: boolean; reposted: boolean };
 
 /** 홈에 흐르는 그림. longMm은 등록한 실제 크기의 긴 변. */
-export type StreamItem = ArtworkThumb & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[]; refsPrivate: boolean };
+export type StreamItem = ArtworkThumb & Pick<Artwork, "subjects" | "media" | "sizeType" | "widthMm" | "heightMm"> & { owner: Person; createdAt: string; longMm: number | null; isMine: boolean; reactions: Reactions; refs: ArtRef[]; refsPrivate: boolean };
 /** complete면 조건에 맞는 그림이 이 묶음에 모두 들어 있다. */
 export type StreamBatch = { items: StreamItem[]; complete: boolean };

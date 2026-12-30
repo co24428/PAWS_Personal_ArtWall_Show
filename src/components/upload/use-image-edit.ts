@@ -85,5 +85,18 @@ export function useImageEdit() {
     }
   };
 
-  return { source, corners, ratio, filters, border, output, start, moveCorners, chooseRatio, resetCrop, rotate, setFilters, setBorder, render };
+  /** 정보 입력 화면에 보여 줄 작은 미리보기 */
+  const preview = () => {
+    if (!source || !output) return "";
+    const warper = new Warper(source.canvas);
+    try {
+      const scale = 360 / Math.max(output.size.width, output.size.height);
+      const size = { width: Math.max(1, Math.round(output.size.width * scale)), height: Math.max(1, Math.round(output.size.height * scale)) };
+      return warper.render(output.corners, size, filters).toDataURL("image/jpeg", 0.85);
+    } finally {
+      warper.dispose();
+    }
+  };
+
+  return { source, corners, ratio, filters, border, output, start, moveCorners, chooseRatio, resetCrop, rotate, setFilters, setBorder, render, preview };
 }

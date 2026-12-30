@@ -7,8 +7,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <Suspense>
         <Nav />
       </Suspense>
-      <div className="pb-24 md:pb-8 md:pl-52">
-        <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">{children}</main>
+      <div className="md:pl-58">
+        <main className="mx-auto min-h-dvh max-w-4xl px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-6 md:pb-12">{children}</main>
       </div>
     </>
   );

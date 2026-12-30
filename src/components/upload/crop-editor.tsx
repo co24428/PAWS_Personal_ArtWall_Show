@@ -57,12 +57,12 @@ export function CropEditor({ source, corners, onChange }: {
   const focus = loupe && corners[loupe.index];
 
   return (
-    <div className="flex justify-center rounded-2xl bg-ink p-6 select-none">
-      <div ref={box} className="relative" style={{ aspectRatio: width / height, width: `min(100%, calc(54dvh * ${width / height}))` }}>
+    <div className="flex justify-center px-2 py-6 select-none">
+      <div ref={box} className="relative" style={{ aspectRatio: width / height, width: `min(100%, calc(52dvh * ${width / height}))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안의 임시 파일 */}
-        <img src={source.url} alt="자를 사진" draggable={false} className="size-full" />
+        <img src={source.url} alt="자를 사진" draggable={false} className="size-full rounded-md" />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <path d={`M0 0H100V100H0ZM${points.replaceAll(" ", "L")}Z`} fillRule="evenodd" className="fill-black/55" />
+          <path d={`M0 0H100V100H0ZM${points.replaceAll(" ", "L")}Z`} fillRule="evenodd" className="fill-black/52" />
           <polygon
             points={points} className="cursor-move touch-none fill-transparent stroke-white" strokeWidth="2" vectorEffect="non-scaling-stroke"
             onPointerDown={(e) => down("all", e)} {...handlers}
@@ -75,13 +75,13 @@ export function CropEditor({ source, corners, onChange }: {
             style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
             onPointerDown={(e) => down(i, e)} onKeyDown={key(i)} {...handlers}
           >
-            <span className={`size-6 rounded-full border-3 border-white bg-accent/70 shadow-md transition-transform duration-300 ease-spring ${loupe?.index === i ? "scale-60" : ""}`} />
+            <span className={`size-5 rounded-full bg-white shadow-[0_0_0_0.5px_rgb(0_0_0/0.2),0_2px_8px_rgb(0_0_0/0.5)] transition-transform duration-300 ease-spring ${loupe?.index === i ? "scale-60" : ""}`} />
           </button>
         ))}
         {loupe && focus && (
           <div
             aria-hidden data-testid="loupe"
-            className="pointer-events-none absolute z-10 rounded-full border-3 border-white bg-ink bg-no-repeat shadow-xl"
+            className="pointer-events-none absolute z-10 rounded-full border-3 border-white bg-[#111] bg-no-repeat shadow-[0_12px_30px_rgb(0_0_0/0.5)]"
             style={{
               width: LOUPE, height: LOUPE, boxSizing: "content-box", top: -12, [focus.x < 0.5 ? "right" : "left"]: -12,
               backgroundImage: `url(${source.url})`,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PlusIcon } from "@/components/icons";
 import { PageTransition } from "@/components/page-transition";
+import { CreateWallButton } from "@/components/wall/create-wall-button";
 import { ExhibitionList } from "@/components/wall/exhibition-list";
 import { listLibraries } from "@/lib/libraries";
 import { requireUser } from "@/lib/session";
@@ -16,9 +17,9 @@ export default async function ExhibitionsPage() {
   ]);
   return (
     <PageTransition>
-      <div className="mb-5 flex min-h-11 items-center justify-between">
-        <h1 className="text-2xl font-bold">전시</h1>
-        <Link href="/wall/new" transitionTypes={["push"]} className="btn-primary">전시 만들기</Link>
+      <div className="flex items-start justify-between">
+        <h1 className="large-title px-1">전시</h1>
+        <CreateWallButton libraryId={null} aria-label="전시 만들기" className="btn-round text-accent"><PlusIcon /></CreateWallButton>
       </div>
       <ExhibitionList exhibitions={exhibitions} libraries={libraries.map(({ id, title }) => ({ id, title }))} canEdit />
     </PageTransition>

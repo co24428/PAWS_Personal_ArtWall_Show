@@ -51,15 +51,15 @@ export function ArtworkGrid({ initial, query }: { initial: ArtworkPage; query: s
 
   return (
     <>
-      <ul className="-mx-4 grid grid-cols-3 gap-0.5 sm:mx-0 sm:gap-1.5">
+      <ul className="grid grid-cols-3 gap-3.5 sm:grid-cols-4 sm:gap-5 lg:grid-cols-5">
         {items.map((artwork) => (
           <li key={artwork.id} className="relative">
-            <Link href={`/a/${artwork.id}`} className="press-soft block">
+            <Link href={`/a/${artwork.id}`} className="press-soft block art-shadow">
               <ViewTransition name={`art-${artwork.id}`} share={MORPH} default="none">
-                <ArtImage artwork={artwork} kind="thumb" square className="sm:rounded-md" />
+                <ArtImage artwork={artwork} kind="thumb" crop />
               </ViewTransition>
               {!artwork.isPublic && (
-                <span className="absolute top-1.5 right-1.5 rounded-full bg-ink/75 px-2 py-0.5 text-xs font-medium text-white">비공개</span>
+                <span className="absolute top-1.5 right-1.5 rounded-full glass px-2 py-0.5 text-xs font-medium">비공개</span>
               )}
             </Link>
           </li>

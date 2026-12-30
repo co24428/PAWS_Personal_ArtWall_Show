@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Exhibition } from "@/lib/types";
-import { Chip } from "../info-fields";
+import { Chip } from "../chip";
+import { PlusIcon } from "../icons";
+import { CreateWallButton } from "./create-wall-button";
 import { WallPreview } from "./wall-preview";
 
 type Group = { id: string | null; title: string; exhibitions: Exhibition[] };
 
 /**
- * 라이브러리별로 묶은 전시 목록. 위의 칩에서 하나를 고르면 그 라이브러리의 전시만 크게 보여 준다.
+ * 라이브러리별로 묶은 전시 목록. 위의 칩에서 하나를 고르면 그 라이브러리의 전시만 보여 준다.
  * canEdit이면 전시가 없는 라이브러리도 보여 주고 바로 만들 수 있게 한다.
  */
 export function ExhibitionList({ exhibitions, libraries, canEdit }: {
@@ -37,61 +39,52 @@ export function ExhibitionList({ exhibitions, libraries, canEdit }: {
   return (
     <>
       {groups.length > 1 && (
-        <div role="group" aria-label="라이브러리" className="no-scrollbar -mx-4 mb-6 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <div role="group" aria-label="라이브러리" className="no-scrollbar -mx-4 mt-3.5 flex gap-2 overflow-x-auto px-4 pb-1">
           <Chip active={!selected} onClick={() => setPicked("all")}>전체</Chip>
           {groups.map((g) => <Chip key={g.id ?? "free"} active={g === selected} onClick={() => setPicked(g.id ?? "free")}>{g.title}</Chip>)}
         </div>
       )}
-      <div className="space-y-9">
-        {shown.map((group) => (
-          <section key={group.id ?? "free"} aria-labelledby={`group-${group.id ?? "free"}`}>
-            <h2 id={`group-${group.id ?? "free"}`} className="mb-3 text-lg font-semibold">
-              {group.id ? <Link href={`/l/${group.id}`} transitionTypes={["push"]} className="press inline-block">{group.title}</Link> : group.title}
-              <span className="ml-1.5 font-normal text-muted">{group.exhibitions.length}</span>
-            </h2>
-            <ExhibitionRow exhibitions={group.exhibitions} moving={moving} large={!!selected} createFrom={canEdit ? group.id : undefined} />
-          </section>
-        ))}
-      </div>
+      {shown.map((group) => (
+        <section key={group.id ?? "free"} aria-labelledby={`group-${group.id ?? "free"}`}>
+          <h2 id={`group-${group.id ?? "free"}`} className="mt-6 mb-3 px-1 text-[1.375rem] leading-7 font-bold">
+            {group.id ? <Link href={`/l/${group.id}`} transitionTypes={["push"]} className="press inline-block">{group.title}</Link> : group.title}
+          </h2>
+          <ExhibitionRow exhibitions={group.exhibitions} moving={moving} wrap={!!selected} createFrom={canEdit ? { id: group.id, title: group.title } : undefined} />
+        </section>
+      ))}
     </>
   );
 }
 
-/** createFrom이 undefined가 아니면 끝에 만들기 카드를 붙인다. null은 모든 그림. */
-export function ExhibitionRow({ exhibitions, moving, large, createFrom }: {
-  exhibitions: Exhibition[]; moving?: ReadonlyMap<string, ReadonlySet<string>>; large?: boolean; createFrom?: string | null;
+const HEIGHT = 17.5; // rem
+
+/** createFrom이 있으면 끝에 만들기 카드를 붙인다. id가 null이면 모든 그림. */
+export function ExhibitionRow({ exhibitions, moving, wrap, createFrom }: {
+  exhibitions: Exhibition[]; moving?: ReadonlyMap<string, ReadonlySet<string>>; wrap?: boolean; createFrom?: { id: string | null; title: string };
 }) {
-  const height = large ? 18 : 12; // rem
   return (
-    <ul className={large ? "flex flex-wrap gap-x-5 gap-y-7" : "no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:gap-y-7 sm:px-0"}>
+    <ul className={wrap ? "flex flex-wrap gap-x-3.5 gap-y-6" : "no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-5 pt-1 pb-6"}>
       {exhibitions.map((e) => {
         const ratio = e.wall.width / e.wall.height;
         return (
-          // 아주 납작하거나 긴 벽도 화면을 넘지 않게 폭을 제한한다
-          <li key={e.id} className="max-w-[min(85vw,30rem)] shrink-0" style={{ width: `${Math.max(7, height * ratio)}rem` }}>
-            <Link href={`/wall/${e.id}`} className="press-soft block" style={{ aspectRatio: ratio }} aria-label={`${e.title} 전시 보기`}>
-              <WallPreview exhibition={e} moving={moving?.get(e.id)} />
+          // 납작한 벽도 화면을 넘지 않게 폭을 제한한다
+          <li key={e.id} className="max-w-[min(82vw,31rem)] shrink-0" style={{ width: `${Math.max(7, HEIGHT * ratio)}rem` }}>
+            <Link href={`/wall/${e.id}`} transitionTypes={["push"]} className="press-soft block" aria-label={`${e.title} 전시 보기`}>
+              <span className="block" style={{ aspectRatio: ratio }}><WallPreview exhibition={e} moving={moving?.get(e.id)} /></span>
+              <span className="mt-2.5 line-clamp-2 leading-snug font-semibold">{e.title}</span>
+              <span className="block text-sm text-muted">{e.artworks.length}장{!e.isPublic && " · 비공개"}</span>
             </Link>
-            <p className="mt-2 line-clamp-2 leading-snug font-medium">{e.title}</p>
-            <div className="mt-1 flex items-center justify-between gap-1">
-              <p className="text-sm text-muted">{e.artworks.length}장{!e.isPublic && " · 비공개"}</p>
-              {e.isMine && (
-                <Link href={`/wall/${e.id}/edit`} transitionTypes={["push"]} aria-label={`${e.title} 수정`} className="press shrink-0 rounded-full bg-fill px-3.5 py-2 text-sm font-medium">수정</Link>
-              )}
-            </div>
           </li>
         );
       })}
-      {createFrom !== undefined && (
+      {createFrom && (
         <li className="shrink-0">
-          <Link
-            href={createFrom ? `/wall/new?library=${createFrom}` : "/wall/new"} transitionTypes={["push"]}
-            className="press-soft flex w-28 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line text-sm font-medium text-muted"
-            style={{ height: exhibitions.length ? `${height}rem` : "7rem" }}
+          <CreateWallButton
+            libraryId={createFrom.id} title={createFrom.id ? createFrom.title : undefined} style={{ height: `${HEIGHT}rem` }}
+            className="press-soft flex w-39.5 flex-col items-center justify-center gap-2 rounded-[18px] bg-[rgb(118_118_128/0.09)] text-[0.9375rem] font-medium text-[#4f5a56]"
           >
-            <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-            전시 만들기
-          </Link>
+            <PlusIcon className="size-6" />전시 만들기
+          </CreateWallButton>
         </li>
       )}
     </ul>

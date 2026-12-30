@@ -6,7 +6,7 @@ export const PRESETS = {
   large: { label: "큰 벽", width: 4000, height: 2000, gridCols: 8 },
 } as const;
 
-export const WALL_COLORS = ["#ffffff", "#f1efe9", "#dfe3df", "#b9c4c0", "#8c4f3f", "#2f4a43", "#26292b"];
+export const WALL_COLORS = [["세이지", "#b7c2be"], ["아이보리", "#ece9e0"], ["흰색", "#fafaf8"], ["남색", "#3d4c5e"], ["벽돌색", "#a9705f"]] as const;
 
 /** 그림 높이 ÷ 폭 */
 export type Ratios = ReadonlyMap<string, number>;
@@ -14,7 +14,7 @@ type Point = { x: number; y: number };
 
 export const emptyWall = (preset: keyof typeof PRESETS): Wall => {
   const { width, height, gridCols } = PRESETS[preset];
-  return { title: "새 전시", isPublic: true, width, height, gridCols, gridMargin: 40, background: "#f1efe9", mode: "grid", items: [] };
+  return { title: "새 전시", isPublic: true, width, height, gridCols, gridMargin: 40, background: "#ece9e0", mode: "grid", items: [] };
 };
 
 /** 정사각형 칸으로 된 격자. 남는 세로 공간은 위아래로 나눈다. */

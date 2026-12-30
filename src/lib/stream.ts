@@ -1,9 +1,9 @@
 import type { StreamItem } from "./types.ts";
 
-/** 화면 높이가 나타내는 실제 길이(mm). A3의 긴 변(420)이 거의 꽉 찬다. */
-const STAGE_MM = 440;
-const [MIN_MM, MAX_MM, DEFAULT_MM] = [74, 420, 148]; // 크기를 안 적은 그림은 엽서로 본다
-const MAX_STACK = 3;
+/** 화면 높이가 나타내는 실제 길이(mm). 엽서가 세 장까지 위아래로 쌓인다. */
+const STAGE_MM = 610;
+const [MIN_MM, MAX_MM, DEFAULT_MM] = [74, 590, 148]; // 크기를 안 적은 그림은 엽서로 본다
+const MAX_STACK = 4;
 
 export type View = { width: number; height: number };
 export type Placed = { key: string; item: StreamItem; left: number; top: number; width: number; height: number };
@@ -17,7 +17,7 @@ export function sizeOf({ longMm, imgWidth, imgHeight }: Pick<StreamItem, "longMm
   return { width, height: width * ratio };
 }
 
-export const gapOf = (view: View) => Math.max(14, view.height * 0.045);
+export const gapOf = (view: View) => Math.max(14, view.height * 0.038);
 
 /** 앞에서부터 한 줄(세로)에 들어가는 만큼 쌓는다. 작은 그림은 위아래로 겹쳐 걸고, 남는 공간은 무작위로 나눈다. */
 export function takeColumn(queue: readonly StreamItem[], view: View, key: number, x: number, random = Math.random): Column | null {

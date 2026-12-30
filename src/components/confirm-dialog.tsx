@@ -16,8 +16,8 @@ export function ConfirmDialog({ open, title, body, confirm, danger, busy, error,
       ref={ref} className="sheet" aria-labelledby="confirm-title" onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
     >
-      <h2 id="confirm-title" className="text-lg font-bold">{title}</h2>
-      <p className="mt-1.5 text-muted">{body}</p>
+      <h2 id="confirm-title" className="text-[1.375rem] leading-7 font-bold">{title}</h2>
+      <p className="mt-1 text-base text-[#5c5c61]">{body}</p>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       <div className="mt-6 flex gap-2">
         <button className="btn-quiet flex-1" onClick={onClose}>취소</button>

@@ -6,6 +6,8 @@ import { updateArtwork } from "@/app/actions";
 import { clearGrids } from "@/lib/client/grid-cache";
 import type { Artwork, ArtRef } from "@/lib/types";
 import { ArtImage } from "./art-image";
+import { BackButton } from "./back-button";
+import { TopBar } from "./top-bar";
 import { BorderPicker } from "./border-picker";
 import { FormError } from "./form-error";
 import { InfoFields, type DraftInfo } from "./info-fields";
@@ -44,16 +46,17 @@ export function ArtworkForm({ artwork, refs: savedRefs }: { artwork: Artwork; re
     setBusy(false);
   };
   return (
-    <div className="space-y-7">
-      <div className="mx-auto max-w-56"><ArtImage artwork={{ ...artwork, border }} kind="image" className="shadow-lg" /></div>
-      <BorderPicker value={border} onChange={setBorder} />
-      <InfoFields value={info} onChange={setInfo} />
-      <RefPicker
-        value={refs} onChange={setRefs} isPublic={info.isPublic}
-        isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
-      />
+    <>
+      <TopBar left={<BackButton />} title="정보 수정" right={<button className="btn-primary" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>} />
       <FormError message={error} />
-      <button className="btn-primary w-full" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>
-    </div>
+      <div className="space-y-6">
+        <InfoFields value={info} onChange={setInfo} thumb={<ArtImage artwork={{ ...artwork, border }} kind="thumb" eager className="w-full" />} />
+        <BorderPicker value={border} onChange={setBorder} />
+        <RefPicker
+          value={refs} onChange={setRefs} isPublic={info.isPublic}
+          isPrivate={info.refsPrivate} onPrivateChange={(refsPrivate) => setInfo((prev) => ({ ...prev, refsPrivate }))}
+        />
+      </div>
+    </>
   );
 }

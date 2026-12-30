@@ -9,7 +9,10 @@ import { parseEditParams } from "@/lib/crop";
 import type { Border } from "@/lib/types";
 import { FormError } from "../form-error";
 import { AdjustStep } from "./adjust-step";
-import { CropStep } from "./crop-step";
+import { BackButton } from "../back-button";
+import { TopBar } from "../top-bar";
+import { CropStep, DarkBackdrop, darkNext } from "./crop-step";
+import { StepBack } from "./step-back";
 import { saveErrorMessage, sendImages } from "./send-images";
 import { StepView } from "./step-view";
 import { useImageEdit } from "./use-image-edit";
@@ -77,29 +80,33 @@ export function ReeditFlow({ id, savedParams, savedBorder }: { id: string; saved
   };
 
   if (!source) {
-    return error ? (
-      <div className="py-16 text-center">
-        <FormError message={error} />
-        <button className="btn-quiet mt-4" onClick={open}>다시 시도</button>
-      </div>
-    ) : <p role="status" className="py-20 text-center text-muted">원본 사진을 여는 중…</p>;
+    return (
+      <>
+        <TopBar left={<BackButton close />} title="다시 편집" />
+        {error ? (
+          <div className="py-16 text-center">
+            <FormError message={error} />
+            <button className="btn-quiet mt-4" onClick={open}>다시 시도</button>
+          </div>
+        ) : <p role="status" className="py-20 text-center text-muted">원본 사진을 여는 중…</p>}
+      </>
+    );
   }
   return (
-    <>
-      <StepView key={step}>
-        {step === "crop" ? <CropStep edit={edit} /> : <AdjustStep edit={edit} onError={setError} />}
-      </StepView>
-      <FormError message={error} />
-      <div className="mt-6 flex gap-2">
-        {step === "crop" ? (
-          <button className="btn-primary flex-1" onClick={() => go("adjust")}>다음</button>
-        ) : (
-          <>
-            <button className="btn-quiet" onClick={() => go("crop")} disabled={busy}>이전</button>
-            <button className="btn-primary flex-1" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>
-          </>
-        )}
-      </div>
-    </>
+    <StepView key={step}>
+      {step === "crop" ? (
+        <div className="text-white">
+          <DarkBackdrop />
+          <TopBar dark left={<BackButton close dark />} title="다시 편집" right={<button className={darkNext} onClick={() => go("adjust")}>다음</button>} />
+          <CropStep edit={edit} left={<span />} />
+        </div>
+      ) : (
+        <>
+          <TopBar left={<StepBack onClick={() => go("crop")} disabled={busy} />} title="보정" right={<button className="btn-primary" onClick={save} disabled={busy}>{busy ? "저장 중…" : "저장"}</button>} />
+          <FormError message={error} />
+          <AdjustStep edit={edit} onError={setError} />
+        </>
+      )}
+    </StepView>
   );
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { avoidRepeat, shuffle, sizeOf, takeColumn } from "./stream.ts";
 import type { StreamItem } from "./types.ts";
 
-const view = { width: 390, height: 440 };
+const view = { width: 390, height: 610 };
 const art = (id: string, longMm: number | null, imgWidth = 1000, imgHeight = 1480) => ({ id, longMm, imgWidth, imgHeight }) as StreamItem;
 
 test("화면 크기는 실제 크기에 비례한다", () => {
@@ -22,8 +22,8 @@ test("가로 그림은 긴 변이 가로이고 화면 폭을 넘지 않는다", 
 
 test("작은 그림은 쌓고 큰 그림은 혼자 걸며, 겹치거나 밖으로 나가지 않는다", () => {
   const small = takeColumn([art("a", 148), art("b", 148), art("c", 148)], view, 1, 0)!;
-  assert.equal(small.placed.length, 2);
-  assert.equal(takeColumn([art("a", 420), art("b", 105)], view, 1, 0)!.placed.length, 1);
+  assert.equal(small.placed.length, 3);
+  assert.equal(takeColumn([art("a", 580), art("b", 105)], view, 1, 0)!.placed.length, 1);
   for (let i = 0; i < 200; i++) {
     const queue = shuffle([art("a", 105), art("b", 148, 1480, 1000), art("c", 297), art("d", 74), art("e", 420)]);
     const column = takeColumn(queue, view, i, 0)!;

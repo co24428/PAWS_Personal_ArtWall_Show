@@ -5,7 +5,7 @@ import { useState } from "react";
 import { clearGrids } from "@/lib/client/grid-cache";
 import { ConfirmDialog } from "./confirm-dialog";
 
-/** 삭제 확인을 받고, 끝나면 backTo로 돌아간다. */
+/** 메뉴의 삭제 항목. 삭제 확인을 받고, 끝나면 backTo로 돌아간다. */
 export function DeleteButton({ action, title, body, backTo }: {
   action: () => Promise<{ error?: string }>; title: string; body: string; backTo: string;
 }) {
@@ -25,7 +25,7 @@ export function DeleteButton({ action, title, body, backTo }: {
   };
   return (
     <>
-      <button className="btn-quiet text-danger" onClick={() => { setError(undefined); setOpen(true); }}>삭제</button>
+      <button className="menu-item text-danger" onClick={() => { setError(undefined); setOpen(true); }}>삭제</button>
       <ConfirmDialog
         open={open} danger title={title} body={body}
         confirm="삭제" busy={busy} error={error} onConfirm={remove} onClose={() => setOpen(false)}

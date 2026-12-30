@@ -2,7 +2,7 @@
 export const STILL = ["still"];
 
 /** 화면 전체의 전환 */
-export const PAGE = { still: "none", push: "push", pop: "pop", default: "swap" };
+export const PAGE = { still: "none", push: "push", pop: "pop", up: "up", down: "down", default: "swap" };
 
 /** 같은 그림이 두 화면에 있을 때 이어지는 이동 */
 export const MORPH = { still: "none", default: "morph" };

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logout } from "@/app/actions";
 import { ArtworkGrid } from "@/components/artwork-grid";
 import { LibraryList } from "@/components/library-list";
+import { Menu } from "@/components/menu";
 import { Notice } from "@/components/notice";
 import { PageTransition } from "@/components/page-transition";
 import { ProfileHeader } from "@/components/profile-header";
@@ -26,13 +27,11 @@ export default async function MyPage() {
     <PageTransition>
       <ProfileHeader
         profile={user} count={count}
-        actions={
-          <>
-            <Link href="/me/edit" transitionTypes={["push"]} className="btn-quiet">프로필 편집</Link>
-            <form action={logout}>
-              <button className="btn-quiet">로그아웃</button>
-            </form>
-          </>
+        right={
+          <Menu>
+            <Link href="/me/edit" transitionTypes={["push"]} className="menu-item">프로필 편집</Link>
+            <form action={logout}><button className="menu-item text-danger">로그아웃</button></form>
+          </Menu>
         }
       />
       <ProfileTabs
@@ -43,7 +42,7 @@ export default async function MyPage() {
               <ArtworkGrid initial={page} query={`user=${user.publicId}`} />
             ) : (
               <Notice title="아직 올린 그림이 없어요">
-                <Link href="/upload" className="btn-primary mt-4">첫 그림 올리기</Link>
+                <Link href="/upload" transitionTypes={["up"]} className="btn-primary mt-4">첫 그림 올리기</Link>
               </Notice>
             ),
           },

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackButton } from "@/components/back-button";
 import { PageTransition } from "@/components/page-transition";
 import { ReeditFlow } from "@/components/upload/reedit-flow";
 import { findArtwork, findEditParams } from "@/lib/artworks";
@@ -14,9 +13,7 @@ export default async function ReeditPage({ params }: PageProps<"/a/[id]/reedit">
   if (!artwork?.isMine) notFound();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-xl">
-        <BackButton />
-        <h1 className="mb-5 text-2xl font-bold">다시 편집</h1>
+      <div className="mx-auto -mt-[calc(1rem+env(safe-area-inset-top))] max-w-xl md:-mt-6">
         <ReeditFlow id={artwork.id} savedParams={await findEditParams(user.id, artwork.id)} savedBorder={artwork.border} />
       </div>
     </PageTransition>
